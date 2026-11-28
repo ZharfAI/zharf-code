@@ -6236,6 +6236,7 @@
   "cd609620fafff02b": "{count, plural, other {프로젝트 {count}개 가져오고 시작}}",
   "99decfb4ea686b61": "스레드 가져오고 시작",
   "88ddebac4d96eb62": "시작",
+  "45191bc047873082": "Zharf",
   "9877b52c6722fe99": "{agent}을(를) 켤 수 없습니다",
   "15903f7ea6a43f95": "{action}: {agent}",
   "82e9b02a3e95e425": "켜기: {agent}",
@@ -6287,6 +6288,7 @@
   ],
   "216ab7514aea1d61": "에이전트 없이 시작",
   "501ce2d99da8bfd1": "시작하려면 에이전트를 하나 설정하세요.",
+  "f37f0b828a1ecfcc": "Zharf 계정으로 로그인하면 Claude Code와 Codex를 Zharf 모델로 사용할 수 있습니다.",
   "f77d000c0710f066": "켜기",
   "4ed27bf946e504db": "설정",
   "7a26eaacff0607f7": [

@@ -13,7 +13,7 @@ import type {
   ServerProvider,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CopyIcon } from "lucide-react";
 
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
@@ -37,12 +37,15 @@ export function ProviderAuthenticationSection({
   instanceId,
   provider,
   readOnly,
+  openBrowserOnStart = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
   readonly instanceId: ProviderInstanceId;
   readonly provider: ServerProvider;
   readonly readOnly: boolean;
+  /** Sign in opens the sign-in page as soon as the provider sends it, without Open browser. */
+  readonly openBrowserOnStart?: boolean;
 }) {
   const gt = useGT();
   const target = { environmentId, input: { instanceId } };
@@ -110,6 +113,48 @@ export function ProviderAuthenticationSection({
     interaction?.type === "browser" || interaction?.type === "deviceCode"
       ? interaction.url
       : auth?.authorizationUrl;
+  // Set by Sign in until the sign-in finishes. On the web it holds a tab opened during the click,
+  // because a browser blocks a tab opened later; `flowId` is the sign-in whose page it opened.
+  const autoOpen = useRef<{
+    readonly tab: Window | null;
+    /** The sign-in shown when Sign in was clicked, whose end is not this one's. */
+    readonly previousFlowId: string | null;
+    flowId: string | null;
+  } | null>(null);
+  const flowId = auth?.flowId ?? null;
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the provider's sign-in page in the browser once the server sends its link, and returns to the app when it is done
+  useEffect(() => {
+    const pending = autoOpen.current;
+    if (pending === null || (flowId !== null && flowId === pending.previousFlowId)) return;
+    const opened = pending.flowId !== null;
+    if (opened && auth?.phase === "succeeded" && flowId === pending.flowId) {
+      // Back to the app: close the sign-in tab, or bring the desktop window forward.
+      autoOpen.current = null;
+      if (pending.tab) pending.tab.close();
+      else void window.desktopBridge?.revealWindow().catch(() => undefined);
+    } else if (auth?.phase === "failed" || auth?.phase === "cancelled") {
+      autoOpen.current = null;
+      if (auth.phase === "cancelled" || !opened) pending.tab?.close();
+    } else if (
+      !opened &&
+      flowId !== null &&
+      url &&
+      !(interaction?.type === "browser" && interaction.requiresConsent)
+    ) {
+      if (!isWebUrl(url)) {
+        autoOpen.current = null;
+        pending.tab?.close();
+        return;
+      }
+      pending.flowId = flowId;
+      if (pending.tab) pending.tab.location.href = url;
+      else
+        void ensureLocalApi()
+          .shell.openExternal(url)
+          .catch(() => undefined);
+    }
+  }, [url, interaction, auth?.phase, flowId]);
 
   async function run(command: () => Promise<AtomCommandResult<unknown, unknown>>) {
     if (pendingRef.current) return false;
@@ -306,7 +351,12 @@ export function ProviderAuthenticationSection({
                 size="sm"
                 variant="outline"
                 disabled={disabled || !provider.enabled || !provider.installed || !auth}
-                onClick={() =>
+                onClick={() => {
+                  if (openBrowserOnStart) {
+                    const tab = window.desktopBridge ? null : window.open("", "_blank");
+                    if (tab) tab.opener = null;
+                    autoOpen.current = { tab, previousFlowId: flowId, flowId: null };
+                  }
                   void run(() =>
                     start({
                       environmentId,
@@ -317,8 +367,12 @@ export function ProviderAuthenticationSection({
                           : {}),
                       },
                     }),
-                  )
-                }
+                  ).then((started) => {
+                    if (started || autoOpen.current === null) return;
+                    autoOpen.current.tab?.close();
+                    autoOpen.current = null;
+                  });
+                }}
               >
                 {signedIn
                   ? gt("Change account")

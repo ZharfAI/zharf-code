@@ -11,6 +11,17 @@ export const isZharfAgent = (provider: Pick<ServerProvider, "instanceId">): bool
   ZHARF_INSTANCE_IDS.has(provider.instanceId);
 
 /**
+ * The Zharf agent whose sign-in the welcome page offers. Either one signs in both, so: one that
+ * is on, the one whose CLI is installed first.
+ */
+export function zharfSignInProvider<
+  P extends Pick<ServerProvider, "instanceId" | "enabled" | "installed">,
+>(providers: ReadonlyArray<P> | null | undefined): P | undefined {
+  const agents = (providers ?? []).filter((provider) => isZharfAgent(provider) && provider.enabled);
+  return agents.find((provider) => provider.installed) ?? agents[0];
+}
+
+/**
  * How a Zharf agent is installed where OpenAI's and Anthropic's download hosts do not answer.
  * Codex: OpenAI's own installer from the platform's mirror of Codex releases (Apache-2.0).
  * Claude Code may not be redistributed, so it comes from its official npm package.

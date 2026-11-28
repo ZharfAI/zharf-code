@@ -6263,6 +6263,7 @@
   "cd609620fafff02b": "{count, plural, other {导入 {count} 个项目并开始}}",
   "99decfb4ea686b61": "导入会话并开始",
   "88ddebac4d96eb62": "开始",
+  "45191bc047873082": "Zharf",
   "9877b52c6722fe99": "无法开启 {agent}",
   "15903f7ea6a43f95": "{action}：{agent}",
   "82e9b02a3e95e425": "开启：{agent}",
@@ -6316,6 +6317,7 @@
   ],
   "216ab7514aea1d61": "不使用智能体直接开始",
   "501ce2d99da8bfd1": "设置一个智能体即可开始。",
+  "f37f0b828a1ecfcc": "使用 Zharf 账号登录，即可用 Zharf 的模型运行 Claude Code 和 Codex。",
   "f77d000c0710f066": "启用",
   "4ed27bf946e504db": "设置",
   "7a26eaacff0607f7": [
