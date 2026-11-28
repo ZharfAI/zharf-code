@@ -108,6 +108,7 @@ import { CodexSetupSection } from "../settings/CodexSetupSection";
 import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
 import { ProviderAuthenticationSection } from "../settings/ProviderAuthenticationSection";
 import { SettingsGroup } from "../settings/SettingsGroup";
+import { T3Wordmark } from "../T3Wordmark";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ACPRegistryIcon } from "../Icons";
@@ -352,14 +353,19 @@ export function WelcomePage({
 // Each part of the page is one band: its label on the left, its rows on the right.
 function WelcomeSection({
   title,
+  icon,
   children,
 }: {
   readonly title: string;
+  readonly icon?: ReactNode;
   readonly children: ReactNode;
 }) {
   return (
     <section className="grid gap-x-10 border-b border-border/60 py-4 sm:grid-cols-[6rem_minmax(0,1fr)]">
-      <h2 className="text-sm leading-10 text-muted-foreground">{title}</h2>
+      <h2 className="flex items-center gap-2 text-sm leading-10 text-muted-foreground">
+        {icon}
+        {title}
+      </h2>
       <div className="min-w-0">{children}</div>
     </section>
   );
@@ -379,11 +385,15 @@ function ZharfAccountSection({
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   if (zharf === undefined) return null;
   return (
-    <WelcomeSection title={gt("Zharf")}>
+    <WelcomeSection
+      title={gt("Zharf")}
+      icon={<T3Wordmark aria-hidden className="size-4 shrink-0 text-foreground" />}
+    >
       <p className="pt-2.5 text-sm text-muted-foreground">
         <T>Sign in with your Zharf account to run Claude Code and Codex on Zharf's models.</T>
       </p>
-      <SettingsGroup variant="plain">
+      {/* Cancels the row's own padding, so it lines up with the sentence above. */}
+      <SettingsGroup variant="plain" className="-mx-3 sm:-mx-4">
         <ProviderAuthenticationSection
           environmentId={environmentId}
           environmentLabel={label}
@@ -391,6 +401,7 @@ function ZharfAccountSection({
           // The platform's device flow saves a key; it needs neither agent's CLI installed.
           provider={{ ...zharf, installed: true }}
           readOnly={!canManageProviders}
+          openBrowserOnStart
         />
       </SettingsGroup>
     </WelcomeSection>
