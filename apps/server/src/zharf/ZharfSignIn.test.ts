@@ -199,6 +199,33 @@ describe("seedZharfAgents", () => {
         expect(variable(kept, "MY_VAR")?.value).toBe("1");
       }).pipe(Effect.provide(baseLayer())),
   );
+
+  effectIt.effect("points a removed agent added back by name alone at the platform again", () =>
+    Effect.gen(function* () {
+      const settings = yield* ServerSettingsService;
+      yield* ZharfSignIn.seedZharfAgents();
+      yield* settings.updateProviderInstance({
+        operation: "remove",
+        instanceId: ZHARF_CLAUDE_INSTANCE_ID,
+      });
+      // What Add provider saves: the id, the driver and the name.
+      yield* settings.updateProviderInstance({
+        operation: "upsert",
+        instanceId: ZHARF_CLAUDE_INSTANCE_ID,
+        instance: {
+          driver: ProviderDriverKind.make("claudeAgent"),
+          displayName: "Claude Code (Zharf)",
+        },
+      });
+
+      yield* ZharfSignIn.seedZharfAgents();
+
+      const restored = (yield* instances)[ZHARF_CLAUDE_INSTANCE_ID];
+      expect(variable(restored, "ANTHROPIC_BASE_URL")?.value).toBe(`${PLATFORM}/anthropic`);
+      expect(variable(restored, "ANTHROPIC_API_KEY")?.value).toBe("");
+      expect((restored?.config as { homePath?: string } | undefined)?.homePath).toBeTruthy();
+    }).pipe(Effect.provide(baseLayer())),
+  );
 });
 
 describe("Sign in with Zharf", () => {

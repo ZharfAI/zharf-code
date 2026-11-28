@@ -41,6 +41,7 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { Input } from "../ui/input";
 import { RadioGroup } from "../ui/radio-group";
 import { toastManager } from "../ui/toast";
+import { ZharfProviderCard } from "../../zharf/ZharfProviderCard";
 import { providerClients } from "./providerDriverMeta";
 import { ProviderAccentColorPicker } from "./ProviderAccentColorPicker";
 import { SettingsGroup } from "./SettingsGroup";
@@ -495,6 +496,10 @@ export function AddProviderInstanceDialog({
           <>
             <WizardPanel className={cn(isAcpRegistry && wizardStep === identityStep && "min-h-72")}>
               <div className={cn("grid gap-2", wizardStep !== 0 && "hidden")}>
+                <ZharfProviderCard
+                  environmentId={environmentId}
+                  environmentLabel={environmentLabel}
+                />
                 <div id="add-instance-driver-label" className="text-sm font-medium text-foreground">
                   {gt("Provider", { $context: "wizard step" })}
                 </div>

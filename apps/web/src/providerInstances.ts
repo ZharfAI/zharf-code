@@ -18,6 +18,8 @@ import {
   shouldShowInstanceBadge,
 } from "@t3tools/client-runtime/state/provider-instance-display";
 
+import { isZharfAgent } from "./zharf/zharfAgents";
+
 export { normalizeProviderAccentColor, shouldShowInstanceBadge };
 
 /** Placeholder for untargetable drafts. Never persist or dispatch it; disable send until replaced. */
@@ -211,10 +213,11 @@ function sortProviderInstanceEntries(
       byKind.set(entry.driverKind, [entry]);
     }
   }
-  const sorted: ProviderInstanceEntry[] = [];
+  // Zharf Code's own agents lead the picker, ahead of each driver's default.
+  const sorted: ProviderInstanceEntry[] = entries.filter(isZharfAgent);
   for (const bucket of byKind.values()) {
-    const defaults = bucket.filter((entry) => entry.isDefault);
-    const customs = bucket.filter((entry) => !entry.isDefault);
+    const defaults = bucket.filter((entry) => entry.isDefault && !isZharfAgent(entry));
+    const customs = bucket.filter((entry) => !entry.isDefault && !isZharfAgent(entry));
     sorted.push(...defaults, ...customs);
   }
   return sorted;

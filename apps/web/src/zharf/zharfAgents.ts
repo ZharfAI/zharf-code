@@ -1,14 +1,41 @@
-import type { ExecutionEnvironmentPlatformOs, ServerProvider } from "@t3tools/contracts";
+import {
+  type ExecutionEnvironmentPlatformOs,
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ServerProvider,
+} from "@t3tools/contracts";
 
 /**
  * The Zharf agents: Claude Code and Codex instances that run on platform.zharf.ai and sign in
- * with a Zharf account (apps/server/src/zharf/ZharfAgents.ts holds the same two ids). They never
- * use the agent's own login command or Codex's ChatGPT setup.
+ * with a Zharf account (apps/server/src/zharf/ZharfAgents.ts holds the same two, and fills in
+ * the rest of their settings). They never use the agent's own login command or Codex's ChatGPT
+ * setup.
  */
-const ZHARF_INSTANCE_IDS: ReadonlySet<string> = new Set(["zharfClaude", "zharfCodex"]);
+export const ZHARF_INSTANCES = [
+  {
+    instanceId: ProviderInstanceId.make("zharfClaude"),
+    driver: ProviderDriverKind.make("claudeAgent"),
+    displayName: "Claude Code (Zharf)",
+  },
+  {
+    instanceId: ProviderInstanceId.make("zharfCodex"),
+    driver: ProviderDriverKind.make("codex"),
+    displayName: "Codex (Zharf)",
+  },
+] as const;
+
+const ZHARF_INSTANCE_IDS: ReadonlySet<string> = new Set(
+  ZHARF_INSTANCES.map((agent) => agent.instanceId),
+);
 
 export const isZharfAgent = (provider: Pick<ServerProvider, "instanceId">): boolean =>
   ZHARF_INSTANCE_IDS.has(provider.instanceId);
+
+/** A list position: Claude Code (Zharf), then Codex (Zharf), then every other agent. */
+export const zharfAgentRank = (provider: Pick<ServerProvider, "instanceId">): number => {
+  const index = ZHARF_INSTANCES.findIndex((agent) => agent.instanceId === provider.instanceId);
+  return index === -1 ? ZHARF_INSTANCES.length : index;
+};
 
 /**
  * The Zharf agent whose sign-in the welcome page offers. Either one signs in both, so: one that

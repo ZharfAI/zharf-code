@@ -11,6 +11,8 @@ import * as Schema from "effect/Schema";
 
 import { writeFileStringAtomically } from "@t3tools/shared/atomicWrite";
 
+import { ZHARF_AGENTS } from "../zharf/ZharfAgents.ts";
+
 const decodeProviderStatusCache = Schema.decodeUnknownEffect(
   Schema.fromJsonString(ServerProviderSchema),
 );
@@ -43,11 +45,18 @@ const driverRank = (driver: string): number => {
   return index === -1 ? BUILT_IN_DRIVER_ORDER.length : index;
 };
 
+// Zharf Code's own agents come before every other agent, in every client's lists.
+const zharfRank = (instanceId: string): number => {
+  const index = ZHARF_AGENTS.findIndex((agent) => agent.instanceId === instanceId);
+  return index === -1 ? ZHARF_AGENTS.length : index;
+};
+
 export const orderProviderSnapshots = (
   providers: ReadonlyArray<ServerProvider>,
 ): ReadonlyArray<ServerProvider> =>
   [...providers].toSorted(
     (left, right) =>
+      zharfRank(left.instanceId) - zharfRank(right.instanceId) ||
       driverRank(left.driver) - driverRank(right.driver) ||
       left.driver.localeCompare(right.driver) ||
       (left.displayName ?? "").localeCompare(right.displayName ?? "") ||
