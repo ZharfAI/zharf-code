@@ -305,6 +305,35 @@ describe("Zharf sign-in", () => {
     await publish();
     expect(tab.location.href).toBe(url);
     expect(tab.close).not.toHaveBeenCalled();
+
+    // Approved in the browser: the sign-in tab closes, which returns to the app's tab.
+    setup.auth = authState({ phase: "succeeded", authorizationUrl: null });
+    await publish();
+    expect(tab.close).toHaveBeenCalledOnce();
+    open.mockRestore();
+  });
+
+  it("keeps a new sign-in's tab open when changing account from an earlier sign-in", async () => {
+    resetSetup();
+    setup.auth = authState({ phase: "succeeded", flowId: "flow-0", authorizationUrl: null });
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as never);
+    const zharf = {
+      ...provider,
+      instanceId: ProviderInstanceId.make("zharfClaude"),
+      auth: { status: "authenticated" as const },
+    };
+    await using screen = await renderSetup({ provider: zharf });
+
+    await screen.click("Change account");
+    const url = "https://platform.zharf.ai/cli?code=WDJB-MJHT";
+    setup.auth = authState({
+      authorizationUrl: null,
+      interaction: { type: "deviceCode", id: "flow-1", url, userCode: "WDJB-MJHT" },
+    });
+    await publish();
+    expect(tab.location.href).toBe(url);
+    expect(tab.close).not.toHaveBeenCalled();
     open.mockRestore();
   });
 });
