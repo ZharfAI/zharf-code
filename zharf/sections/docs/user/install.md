@@ -27,31 +27,15 @@ from platform.zharf.ai, so they also work on Iran's national network.
 | Debian, Ubuntu | `sudo apt install ./Zharf-Code-<version>-amd64.deb` (or `arm64.deb`) |
 | Other Linux    | `Zharf-Code-x86_64.AppImage`, `Zharf-Code-arm64.AppImage`            |
 
-Builds that are not code-signed show a warning the first time they open. On macOS, open
-**System Settings → Privacy & Security** and choose **Open Anyway**. On Windows, choose
-**More info → Run anyway** in the SmartScreen window.
+The macOS app is signed and notarized by Apple, so it opens like any other app. The Windows
+installer is not code-signed yet: if SmartScreen warns the first time, choose
+**More info → Run anyway**.
 
-### Linux
-
-AppImage and `.deb` downloads are available for x86_64 and ARM64. Check your
-architecture with `uname -m`: for `x86_64`, choose a file ending in
-`x86_64.AppImage` or `amd64.deb`; for `aarch64`, choose `arm64.AppImage` or
-`arm64.deb`.
-
-To launch an AppImage, open a terminal in its download folder:
-
-```bash
-chmod +x ./Zharf-Code-x86_64.AppImage
-./Zharf-Code-x86_64.AppImage
-```
-
-The `.deb` updates itself like the other desktop builds. It asks for your
-password to install each update. If your desktop has no password prompt, the
-update fails. Download the new `.deb` and install it the same way.
-
-### Nix (nixpkgs)
-
-<!-- delete -->
+- **Linux**: `uname -m` says which file to take: `x86_64` → `x86_64.AppImage` or `amd64.deb`,
+  `aarch64` → `arm64.AppImage` or `arm64.deb`. Start an AppImage from its folder with
+  `chmod +x ./Zharf-Code-x86_64.AppImage && ./Zharf-Code-x86_64.AppImage`. The `.deb` updates
+  itself and asks for your password for each update; without a password prompt the update
+  fails, so install the new `.deb` the same way.
 
 ## Mobile app
 
