@@ -13,6 +13,7 @@ import {
   deriveProviderInstanceEntries,
   getDefaultProviderInstanceModel,
   isProviderInstancePickerReady,
+  providerInstanceEntriesFor,
   resolveDefaultProviderModelSelection,
   resolveSelectableProviderInstance,
   shouldShowInstanceBadge,
@@ -56,6 +57,33 @@ const model = (slug: string, isCustom = false, isDefault = false) => ({
   isCustom,
   ...(isDefault ? { isDefault: true } : {}),
   capabilities: {},
+});
+
+describe("providerInstanceEntriesFor", () => {
+  it("lists the Zharf agents first, ahead of each driver's default", () => {
+    const claude = ProviderDriverKind.make("claudeAgent");
+    const codex = ProviderDriverKind.make("codex");
+    const entries = providerInstanceEntriesFor(
+      [
+        provider({ provider: codex, instanceId: "codex" }),
+        provider({ provider: claude, instanceId: "claudeAgent" }),
+        provider({
+          provider: claude,
+          instanceId: "zharfClaude",
+          displayName: "Claude Code (Zharf)",
+        }),
+        provider({ provider: codex, instanceId: "zharfCodex", displayName: "Codex (Zharf)" }),
+      ],
+      { providerInstances: {}, projectSettingsOverrides: {} },
+      null,
+    );
+    expect(entries.map((entry) => entry.instanceId)).toEqual([
+      "zharfClaude",
+      "zharfCodex",
+      "codex",
+      "claudeAgent",
+    ]);
+  });
 });
 
 describe("isProviderInstancePickerReady", () => {

@@ -100,6 +100,7 @@ import { useManagedPolicy } from "~/state/managedPolicy";
 import { ExpandableText } from "./ExpandableText";
 import { IntervalSecondsField } from "./IntervalSecondsField";
 import { ProviderInstanceCard } from "./ProviderInstanceCard";
+import { zharfAgentRank } from "../../zharf/zharfAgents";
 import { useSecretSources } from "./SecretSourceInput";
 import { TextGeneratorsSettings } from "./TextGeneratorsSettings";
 import { UsageProviderSettings } from "./UsageProviderSettings";
@@ -809,6 +810,9 @@ export function EnvironmentProviderSettings({
       });
     }
   }
+
+  // Zharf Code lists its own agents first; the sort is stable, so the rest keep their order.
+  rows.sort((a, b) => zharfAgentRank(a) - zharfAgentRank(b));
 
   const targetInstanceMissing =
     targetInstanceId !== undefined &&

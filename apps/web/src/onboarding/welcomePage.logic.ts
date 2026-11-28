@@ -66,10 +66,16 @@ export function groupWelcomeAgents(
     else available.push(provider);
   }
   const byName = (a: ServerProvider, b: ServerProvider) => nameOf(a).localeCompare(nameOf(b));
+  // Zharf Code's own agents lead both groups, whatever their state.
+  const zharfFirst = (a: ServerProvider, b: ServerProvider) =>
+    Number(isZharfAgent(b)) - Number(isZharfAgent(a));
   found.sort(
-    (a, b) => FOUND_ORDER[a.state] - FOUND_ORDER[b.state] || byName(a.provider, b.provider),
+    (a, b) =>
+      zharfFirst(a.provider, b.provider) ||
+      FOUND_ORDER[a.state] - FOUND_ORDER[b.state] ||
+      byName(a.provider, b.provider),
   );
-  available.sort(byName);
+  available.sort((a, b) => zharfFirst(a, b) || byName(a, b));
   return { checking, readyCount, found: found.map((entry) => entry.provider), available };
 }
 

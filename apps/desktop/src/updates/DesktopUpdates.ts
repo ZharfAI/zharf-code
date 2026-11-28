@@ -63,7 +63,9 @@ import {
 const CHANNEL_CHANGE_RETRY_DELAY = Duration.seconds(1);
 const CHANNEL_CHANGE_RETRIES = 30;
 const AUTO_UPDATE_STARTUP_DELAY = "15 seconds";
-const AUTO_UPDATE_POLL_INTERVAL = "4 hours";
+// Zharf Code checks hourly and downloads what it finds (startUpdatePollers), so a release
+// reaches people within the hour.
+const AUTO_UPDATE_POLL_INTERVAL = "1 hour";
 const UPDATE_CHECK_WAIT = Duration.seconds(90);
 
 type UpdateAction = "check" | "download" | "install" | "install-recovery" | "channel";
@@ -1090,9 +1092,19 @@ export const make = Effect.gen(function* () {
     };
   });
 
+  // A scheduled check downloads what it finds, so Restart to update is all an update takes.
+  const checkAndDownload = Effect.fn("desktop.updates.checkAndDownload")(function* (
+    reason: "startup" | "poll",
+  ) {
+    yield* checkForUpdates(reason);
+    if ((yield* Ref.get(updateStateRef)).status === "available") {
+      yield* downloadAvailableUpdate(false);
+    }
+  });
+
   const startUpdatePollers: Effect.Effect<void, never, Scope.Scope> = Effect.gen(function* () {
     yield* Effect.sleep(AUTO_UPDATE_STARTUP_DELAY).pipe(
-      Effect.andThen(checkForUpdates("startup")),
+      Effect.andThen(checkAndDownload("startup")),
       Effect.catchCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) {
           return Effect.void;
@@ -1107,7 +1119,7 @@ export const make = Effect.gen(function* () {
       Effect.forkScoped,
     );
     yield* Effect.sleep(AUTO_UPDATE_POLL_INTERVAL).pipe(
-      Effect.andThen(checkForUpdates("poll")),
+      Effect.andThen(checkAndDownload("poll")),
       Effect.forever,
       Effect.catchCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) {
@@ -1369,7 +1381,9 @@ export const make = Effect.gen(function* () {
       yield* Ref.set(updaterConfiguredRef, true);
 
       yield* electronUpdater.setAutoDownload(false);
-      yield* electronUpdater.setAutoInstallOnAppQuit(false);
+      // A downloaded update installs when the app quits. Not on Linux, where a .deb asks for a
+      // password to install, so it waits for Restart to update.
+      yield* electronUpdater.setAutoInstallOnAppQuit(environment.platform !== "linux");
       yield* applyAutoUpdaterChannel(settings.updateChannel);
       yield* electronUpdater.setDisableDifferentialDownload(
         isArm64HostRunningIntelBuild(environment.runtimeInfo),

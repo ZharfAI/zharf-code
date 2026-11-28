@@ -270,7 +270,7 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
-  it.effect("checks shortly after startup and then every four hours", () => {
+  it.effect("checks shortly after startup and then every hour", () => {
     const harness = makeHarness();
 
     return Effect.scoped(
@@ -281,14 +281,56 @@ describe("DesktopUpdates", () => {
         yield* TestClock.adjust("15 seconds");
         assert.equal(harness.checkCount(), 1);
 
-        yield* TestClock.adjust("3 hours");
+        yield* TestClock.adjust("59 minutes");
         assert.equal(harness.checkCount(), 1);
 
-        yield* TestClock.adjust("1 hour");
+        yield* TestClock.adjust("1 minute");
         assert.equal(harness.checkCount(), 2);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
+
+  it.effect("downloads an update a scheduled check finds, without being asked", () => {
+    const harness = makeHarness({
+      checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.5" })),
+      downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.5" })),
+    });
+
+    return Effect.scoped(
+      Effect.gen(function* () {
+        const updates = yield* DesktopUpdates.DesktopUpdates;
+        yield* updates.configure;
+        assert.equal(harness.downloadCount(), 0);
+
+        yield* TestClock.adjust("15 seconds");
+        yield* flushCallbacks;
+        assert.equal(harness.downloadCount(), 1);
+        assert.equal(harness.sentStates.at(-1)?.status, "downloaded");
+      }),
+    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+  });
+
+  it.effect.each([
+    { platform: "darwin", installsOnQuit: true },
+    { platform: "win32", installsOnQuit: true },
+    { platform: "linux", installsOnQuit: false },
+  ] as const)(
+    "installs a downloaded update on quit on $platform: $installsOnQuit",
+    ({ platform, installsOnQuit }) => {
+      const harness = makeHarness({
+        platform,
+        ...(platform === "linux" ? { packageType: "deb\n" } : {}),
+      });
+
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          assert.equal(harness.autoInstallOnAppQuit(), installsOnQuit);
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
 
   it.effect.each([
     { action: "download", offer: "update-available", found: null, accepted: true },

@@ -158,6 +158,17 @@ export const startZharfAgents = Effect.fn("ZharfSignIn.startZharfAgents")(functi
     Effect.catchCause((cause) => Effect.logInfo("Zharf models not refreshed", cause)),
     Effect.forkScoped,
   );
+  // A Zharf agent added back later (Add provider) is pointed at the platform as soon as it is
+  // saved; seeding again changes nothing when every agent is already up to date.
+  const changes = yield* (yield* Settings.ServerSettingsService).subscribeChanges;
+  yield* changes.pipe(
+    Stream.runForEach(() =>
+      seedZharfAgents().pipe(
+        Effect.catchCause((cause) => Effect.logWarning("Zharf agents not updated", cause)),
+      ),
+    ),
+    Effect.forkScoped,
+  );
 });
 
 const make = Effect.gen(function* () {
