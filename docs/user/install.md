@@ -83,9 +83,9 @@ from platform.zharf.ai, so they also work on Iran's national network.
 | Debian, Ubuntu | `sudo apt install ./Zharf-Code-<version>-amd64.deb` (or `arm64.deb`) |
 | Other Linux    | `Zharf-Code-x86_64.AppImage`, `Zharf-Code-arm64.AppImage`            |
 
-Builds that are not code-signed show a warning the first time they open. On macOS, open
-**System Settings → Privacy & Security** and choose **Open Anyway**. On Windows, choose
-**More info → Run anyway** in the SmartScreen window.
+The macOS app is signed and notarized by Apple, so it opens like any other app. The Windows
+installer is not code-signed yet: if SmartScreen warns the first time, choose
+**More info → Run anyway**.
 
 ### Linux
 
