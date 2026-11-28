@@ -65,7 +65,11 @@ import {
   resolveOnboardingProviderInstallCommand,
   resolveOnboardingProviderLoginCommand,
 } from "../../onboarding/providerReadiness.logic";
-import { isZharfAgent, zharfAgentInstallCommand } from "../../zharf/zharfAgents";
+import {
+  isZharfAgent,
+  zharfAgentInstallCommand,
+  zharfSignInProvider,
+} from "../../zharf/zharfAgents";
 import {
   cliTerminalStep,
   codexCardProvider,
@@ -102,6 +106,8 @@ import { AddProviderInstanceDialog } from "../settings/AddProviderInstanceDialog
 import { useDesktopCliCommand } from "../settings/CliCommandSettingsRow";
 import { CodexSetupSection } from "../settings/CodexSetupSection";
 import { readCodexSetupMode } from "../settings/CodexSetupSection.logic";
+import { ProviderAuthenticationSection } from "../settings/ProviderAuthenticationSection";
+import { SettingsGroup } from "../settings/SettingsGroup";
 import { TerminalViewport } from "../ThreadTerminalDrawer";
 import { ProviderInstanceIcon } from "../chat/ProviderInstanceIcon";
 import { ACPRegistryIcon } from "../Icons";
@@ -292,6 +298,7 @@ export function WelcomePage({
               </T>
             </p>
             <div className="mt-10 border-t border-border/60">
+              <ZharfAccountSection environmentId={environmentId} label={label} />
               <AgentsSection
                 environmentId={environmentId}
                 label={label}
@@ -355,6 +362,38 @@ function WelcomeSection({
       <h2 className="text-sm leading-10 text-muted-foreground">{title}</h2>
       <div className="min-w-0">{children}</div>
     </section>
+  );
+}
+
+// One sign-in serves both Zharf agents (apps/server/src/zharf/ZharfSignIn.ts), so it leads the
+// page instead of sitting on each agent's row.
+function ZharfAccountSection({
+  environmentId,
+  label,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly label: string;
+}) {
+  const gt = useGT();
+  const zharf = zharfSignInProvider(useWelcomeAgents(environmentId).providers);
+  const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
+  if (zharf === undefined) return null;
+  return (
+    <WelcomeSection title={gt("Zharf")}>
+      <p className="pt-2.5 text-sm text-muted-foreground">
+        <T>Sign in with your Zharf account to run Claude Code and Codex on Zharf's models.</T>
+      </p>
+      <SettingsGroup variant="plain">
+        <ProviderAuthenticationSection
+          environmentId={environmentId}
+          environmentLabel={label}
+          instanceId={zharf.instanceId}
+          // The platform's device flow saves a key; it needs neither agent's CLI installed.
+          provider={{ ...zharf, installed: true }}
+          readOnly={!canManageProviders}
+        />
+      </SettingsGroup>
+    </WelcomeSection>
   );
 }
 
@@ -593,6 +632,8 @@ function AgentsSection({
         />
       );
     }
+    // The Zharf section above signs in both Zharf agents.
+    if (state === "signIn" && isZharfAgent(provider)) return null;
     return settingsAction(
       state === "signIn" ? gt("Sign in") : state === "attention" ? gt("Details") : gt("Set up"),
     );

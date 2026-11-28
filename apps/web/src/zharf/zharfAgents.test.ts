@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { isZharfAgent, zharfAgentInstallCommand } from "./zharfAgents";
+import type { ServerProvider } from "@t3tools/contracts";
+
+import { isZharfAgent, zharfAgentInstallCommand, zharfSignInProvider } from "./zharfAgents";
+
+const agent = (instanceId: string, enabled: boolean, installed: boolean) =>
+  ({ instanceId, enabled, installed }) as Pick<
+    ServerProvider,
+    "instanceId" | "enabled" | "installed"
+  >;
 
 describe("Zharf agents", () => {
   it("installs Codex from the platform's mirror", () => {
@@ -16,6 +24,15 @@ describe("Zharf agents", () => {
     expect(zharfAgentInstallCommand({ instanceId: "zharfClaude" } as never, "linux")).toBe(
       "npm install -g @anthropic-ai/claude-code",
     );
+  });
+
+  it("offers the sign-in of a Zharf agent that is on, preferring an installed one", () => {
+    const claude = agent("zharfClaude", true, false);
+    const codex = agent("zharfCodex", true, true);
+    expect(zharfSignInProvider([agent("codex", true, true), claude, codex])).toBe(codex);
+    expect(zharfSignInProvider([claude, agent("zharfCodex", false, true)])).toBe(claude);
+    expect(zharfSignInProvider([agent("zharfClaude", false, true)])).toBeUndefined();
+    expect(zharfSignInProvider(null)).toBeUndefined();
   });
 
   it("leaves other agents to upstream's installers", () => {
