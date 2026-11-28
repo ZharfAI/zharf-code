@@ -6259,6 +6259,7 @@
   "cd609620fafff02b": "{count, plural, one {Import {count} project and start} other {Import {count} projects and start}}",
   "99decfb4ea686b61": "Import threads and start",
   "88ddebac4d96eb62": "Start",
+  "45191bc047873082": "Zharf",
   "9877b52c6722fe99": "Could not turn on {agent}",
   "15903f7ea6a43f95": "{action}: {agent}",
   "82e9b02a3e95e425": "Turn on: {agent}",
@@ -6312,6 +6313,7 @@
   ],
   "216ab7514aea1d61": "Start without an agent",
   "501ce2d99da8bfd1": "Set up one agent to start.",
+  "f37f0b828a1ecfcc": "Sign in with your Zharf account to run Claude Code and Codex on Zharf's models.",
   "f77d000c0710f066": "Turn on",
   "4ed27bf946e504db": "Set up",
   "7a26eaacff0607f7": [

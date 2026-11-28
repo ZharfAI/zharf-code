@@ -32,6 +32,7 @@ import type * as ProviderHost from "@t3tools/provider-core/server/ProviderHost";
 import type * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as ServerConfig from "../config.ts";
 import type * as PortScanner from "../preview/PortScanner.ts";
+import * as ClaudeSwapAgents from "../zharf/ClaudeSwapAgents.ts";
 import * as ZharfSignIn from "../zharf/ZharfSignIn.ts";
 
 type ProviderInstanceRegistryHydrationEnv =
@@ -186,6 +187,9 @@ export const layer: Layer.Layer<
     );
     yield* ZharfSignIn.startZharfAgents().pipe(
       Effect.catchCause((cause) => Effect.logWarning("Zharf agents not set up", cause)),
+    );
+    yield* ClaudeSwapAgents.startClaudeSwapAgents().pipe(
+      Effect.catchCause((cause) => Effect.logWarning("claude-swap agents not set up", cause)),
     );
     // Subscribe before the seed read so saves during registry construction are queued.
     const settingsChanges = yield* serverSettings.subscribeChanges;

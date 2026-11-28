@@ -88,6 +88,22 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
 - `ZHARF_CODE_PLATFORM_URL` points a development build at another platform;
   `ZHARF_CODE_AGENTS=off` leaves the agents out (the server's tests set it, since upstream's
   tests expect only upstream's agents).
+- The welcome page leads with this sign-in, and the Zharf agents' rows have no sign-in of their own.
+
+## claude-swap accounts
+
+When [claude-swap](https://github.com/realiti4/claude-swap) (`cswap`) is on PATH, the server
+adds a Claude Code agent for each account in its `sequence.json`, at the same start step and with
+the same "removed stays removed" record (`userdata/claude-swap-agents.json`). macOS and Linux only:
+the Claude SDK cannot launch a script on Windows.
+
+Each agent's `binaryPath` is a script running `cswap run <account> -- "$@"`, not a session folder
+as `homePath`. cswap never keeps a second copy of the active account's login, because the copies
+drift once the refresh token rotates, and `cswap auto` changes which account is active. So for the
+active account cswap runs plain `claude` on the default login, and for the others it refreshes the
+session profile first. As with `cswap run` in a terminal, a thread on the active account runs on
+the default login, so a cswap switch during the thread moves it to the new account.
+`ZHARF_CODE_CLAUDE_SWAP_DIR` points at another cswap folder.
 
 ## Brand
 
