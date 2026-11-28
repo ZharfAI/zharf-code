@@ -282,3 +282,58 @@ describe("Antigravity setup", () => {
     expect(setup.startAuth).not.toHaveBeenCalled();
   });
 });
+
+describe("Zharf sign-in", () => {
+  it("opens the platform's sign-in page once it arrives, in a tab reserved by the click", async () => {
+    resetSetup();
+    setup.auth = authState({ phase: "idle", flowId: null, authorizationUrl: null });
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as never);
+    const zharf = { ...provider, instanceId: ProviderInstanceId.make("zharfClaude") };
+    await using screen = await renderSetup({ provider: zharf });
+
+    await screen.click("Sign in");
+    // Opened during the click, since a browser blocks a tab opened after the server answers.
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    expect(tab.opener).toBeNull();
+
+    const url = "https://platform.zharf.ai/cli?code=NTLP-STTR";
+    setup.auth = authState({
+      authorizationUrl: null,
+      interaction: { type: "deviceCode", id: "flow-1", url, userCode: "NTLP-STTR" },
+    });
+    await publish();
+    expect(tab.location.href).toBe(url);
+    expect(tab.close).not.toHaveBeenCalled();
+
+    // Approved in the browser: the sign-in tab closes, which returns to the app's tab.
+    setup.auth = authState({ phase: "succeeded", authorizationUrl: null });
+    await publish();
+    expect(tab.close).toHaveBeenCalledOnce();
+    open.mockRestore();
+  });
+
+  it("keeps a new sign-in's tab open when changing account from an earlier sign-in", async () => {
+    resetSetup();
+    setup.auth = authState({ phase: "succeeded", flowId: "flow-0", authorizationUrl: null });
+    const tab = { opener: {}, location: { href: "" }, close: vi.fn() };
+    const open = vi.spyOn(window, "open").mockReturnValue(tab as never);
+    const zharf = {
+      ...provider,
+      instanceId: ProviderInstanceId.make("zharfClaude"),
+      auth: { status: "authenticated" as const },
+    };
+    await using screen = await renderSetup({ provider: zharf });
+
+    await screen.click("Change account");
+    const url = "https://platform.zharf.ai/cli?code=WDJB-MJHT";
+    setup.auth = authState({
+      authorizationUrl: null,
+      interaction: { type: "deviceCode", id: "flow-1", url, userCode: "WDJB-MJHT" },
+    });
+    await publish();
+    expect(tab.location.href).toBe(url);
+    expect(tab.close).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+});

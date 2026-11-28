@@ -21,6 +21,7 @@ import { ensureLocalApi } from "../../localApi";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
+import { isZharfAgent } from "../../zharf/zharfAgents";
 import { Button } from "../ui/button";
 import { SettingsRow } from "./settingsLayout";
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
@@ -338,6 +339,7 @@ function ProviderSetupActions({
         instanceId={instanceId}
         provider={provider}
         readOnly={false}
+        openBrowserOnStart={isZharfAgent(provider)}
       />
 
       {error || queryError ? (

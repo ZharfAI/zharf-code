@@ -113,6 +113,16 @@ jobs:
       - name: Build JS bundle
         run: vp run build:desktop:bundle
 
+      # As release.yml: the artifact upload skips hidden files, and release-desktop.yml restores
+      # this one, which the CLI archive smoke test requires.
+      - name: Stage web asset manifest
+        shell: bash
+        run: |
+          manifest=apps/server/dist/client/.vite/manifest.json
+          if [[ -f "$manifest" ]]; then
+            cp "$manifest" apps/server/dist/client/vite-manifest.release.json
+          fi
+
       # Two paths under apps/ so the artifact root is apps/; release-desktop.yml downloads it
       # into `apps` to restore both at their original locations.
       - name: Upload JS bundle
