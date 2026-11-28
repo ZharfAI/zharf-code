@@ -38,6 +38,7 @@ import {
   MissingMacPasskeyProvisioningProfileError,
   packWindowsServerAsar,
   preflightWindowsDesktopBuild,
+  renderMacEntitlements,
   renderMacPasskeyEntitlements,
   resolveMacFileExclusions,
   resolveMacWebAuthnEntitlements,
@@ -650,6 +651,26 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
           }
         }
       }
+    }),
+  );
+
+  it.effect("signs a macOS build with entitlements but no provisioning profile", () =>
+    Effect.gen(function* () {
+      const config = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        "0.1.12-zharf.2",
+        true,
+        false,
+        undefined,
+        {
+          entitlementsPath: "/stage/entitlements.mac.plist",
+          provisioningProfilePath: undefined,
+        },
+      );
+      const mac = config.mac as Record<string, unknown>;
+      assert.equal(mac.entitlements, "/stage/entitlements.mac.plist");
+      assert.notProperty(mac, "provisioningProfile");
     }),
   );
 
@@ -1700,6 +1721,30 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
       entitlements,
       /<key>com\.apple\.developer\.web-browser\.public-key-credential<\/key>\s*<true\/>/u,
     );
+  });
+
+  it("renders hardened-runtime entitlements without restricted ones when there is no profile", () => {
+    const entitlements = renderMacEntitlements();
+
+    for (const key of [
+      "com.apple.security.cs.allow-jit",
+      "com.apple.security.cs.allow-unsigned-executable-memory",
+      "com.apple.security.cs.disable-library-validation",
+      "com.apple.security.automation.apple-events",
+      "com.apple.security.device.camera",
+      "com.apple.security.device.audio-input",
+    ]) {
+      assert.include(entitlements, `<key>${key}</key>`);
+    }
+    for (const key of [
+      "com.apple.application-identifier",
+      "com.apple.developer.team-identifier",
+      "com.apple.developer.associated-domains",
+      "keychain-access-groups",
+      "com.apple.developer.web-browser.public-key-credential",
+    ]) {
+      assert.notInclude(entitlements, key);
+    }
   });
 
   it("rejects incomplete macOS passkey signing configuration", () => {
