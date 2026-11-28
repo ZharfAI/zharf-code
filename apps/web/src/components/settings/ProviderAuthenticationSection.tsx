@@ -13,7 +13,7 @@ import type {
   ServerProvider,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, Var } from "gt-react";
-import { lazy, Suspense, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CopyIcon } from "lucide-react";
 
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
@@ -37,12 +37,15 @@ export function ProviderAuthenticationSection({
   instanceId,
   provider,
   readOnly,
+  openBrowserOnStart = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
   readonly instanceId: ProviderInstanceId;
   readonly provider: ServerProvider;
   readonly readOnly: boolean;
+  /** Sign in opens the sign-in page as soon as the provider sends it, without Open browser. */
+  readonly openBrowserOnStart?: boolean;
 }) {
   const gt = useGT();
   const target = { environmentId, input: { instanceId } };
@@ -110,6 +113,30 @@ export function ProviderAuthenticationSection({
     interaction?.type === "browser" || interaction?.type === "deviceCode"
       ? interaction.url
       : auth?.authorizationUrl;
+  // Set by Sign in until the page opens. On the web it holds a tab opened during the click,
+  // because a browser blocks a tab opened later.
+  const openWhenReady = useRef<{ readonly tab: Window | null } | null>(null);
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens the provider's sign-in page in the browser once the server sends its link
+  useEffect(() => {
+    const pending = openWhenReady.current;
+    if (pending === null) return;
+    if (url && !(interaction?.type === "browser" && interaction.requiresConsent)) {
+      openWhenReady.current = null;
+      if (!isWebUrl(url)) {
+        pending.tab?.close();
+        return;
+      }
+      if (pending.tab) pending.tab.location.href = url;
+      else
+        void ensureLocalApi()
+          .shell.openExternal(url)
+          .catch(() => undefined);
+    } else if (auth?.phase === "failed" || auth?.phase === "cancelled") {
+      openWhenReady.current = null;
+      pending.tab?.close();
+    }
+  }, [url, interaction, auth?.phase]);
 
   async function run(command: () => Promise<AtomCommandResult<unknown, unknown>>) {
     if (pendingRef.current) return false;
@@ -306,7 +333,12 @@ export function ProviderAuthenticationSection({
                 size="sm"
                 variant="outline"
                 disabled={disabled || !provider.enabled || !provider.installed || !auth}
-                onClick={() =>
+                onClick={() => {
+                  if (openBrowserOnStart) {
+                    const tab = window.desktopBridge ? null : window.open("", "_blank");
+                    if (tab) tab.opener = null;
+                    openWhenReady.current = { tab };
+                  }
                   void run(() =>
                     start({
                       environmentId,
@@ -317,8 +349,12 @@ export function ProviderAuthenticationSection({
                           : {}),
                       },
                     }),
-                  )
-                }
+                  ).then((started) => {
+                    if (started || openWhenReady.current === null) return;
+                    openWhenReady.current.tab?.close();
+                    openWhenReady.current = null;
+                  });
+                }}
               >
                 {signedIn
                   ? gt("Change account")
