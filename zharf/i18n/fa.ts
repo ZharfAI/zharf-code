@@ -1,0 +1,207 @@
+/**
+ * The Persian catalog (apps/web/src/i18n/translations/fa.json): what is left to translate, batches
+ * to translate, and a check that every translation keeps what the app needs.
+ *
+ *   node zharf/i18n/fa.ts status
+ *   node zharf/i18n/fa.ts todo <from> <count> [out.json]   untranslated entries in catalog order
+ *   node zharf/i18n/fa.ts apply <batch.json>                validate and merge {key: persian}
+ *   node zharf/i18n/fa.ts check                             validate the whole catalog
+ *
+ * Catalog order follows the source files, so a run of keys is usually one feature.
+ * A translation is refused when it changes a placeholder, a plural or select branch, or a JSX
+ * element of a structured entry. Glossary slips (zharf/i18n/glossary-fa.md) are warnings.
+ */
+import * as NodeFS from "node:fs";
+import * as NodeModule from "node:module";
+import * as NodePath from "node:path";
+
+const ROOT = NodePath.resolve(import.meta.dirname, "../..");
+const CATALOGS = NodePath.join(ROOT, "apps/web/src/i18n/translations");
+const EN_PATH = NodePath.join(CATALOGS, "en.json");
+const FA_PATH = NodePath.join(CATALOGS, "fa.json");
+/** Keys whose Persian is rightly the same as the English (names, commands). */
+const SAME_PATH = NodePath.join(import.meta.dirname, "fa-same.txt");
+
+type Entry = string | ReadonlyArray<unknown>;
+type Catalog = Record<string, Entry>;
+
+const require = NodeModule.createRequire(import.meta.url);
+const icu = require(
+  NodePath.join(ROOT, "node_modules/.pnpm/node_modules/@generaltranslation/icu"),
+) as { parse: (message: string) => ReadonlyArray<IcuNode>; TYPE: Record<string, number> };
+
+interface IcuNode {
+  type: number;
+  value?: string;
+  options?: Record<string, { value: ReadonlyArray<IcuNode> }>;
+  children?: ReadonlyArray<IcuNode>;
+}
+
+const readJson = (path: string): Catalog =>
+  NodeFS.existsSync(path) ? (JSON.parse(NodeFS.readFileSync(path, "utf8")) as Catalog) : {};
+const same = (): Set<string> =>
+  new Set(
+    NodeFS.existsSync(SAME_PATH)
+      ? NodeFS.readFileSync(SAME_PATH, "utf8").split(/\s+/).filter(Boolean)
+      : [],
+  );
+
+/** Every argument, with the option keys of each plural or select, as a sorted signature. */
+function icuShape(message: string): string {
+  const out: string[] = [];
+  const walk = (nodes: ReadonlyArray<IcuNode>, path: string) => {
+    for (const node of nodes) {
+      if (node.type === icu.TYPE.literal || node.type === icu.TYPE.pound) continue;
+      if (node.value !== undefined) out.push(`${path}${node.value}:${node.type}`);
+      if (node.options) {
+        for (const [option, branch] of Object.entries(node.options)) {
+          out.push(`${path}${node.value}#${option}`);
+          walk(branch.value, `${path}${node.value}#${option}/`);
+        }
+      }
+      if (node.children) walk(node.children, `${path}<${node.value}>/`);
+    }
+  };
+  walk(icu.parse(message), "");
+  return [...new Set(out)].sort().join("|");
+}
+
+/** The JSX objects of a structured entry, each with its id, key and tag, ignoring their text. */
+function listShape(value: ReadonlyArray<unknown>): string {
+  const out: string[] = [];
+  const walk = (piece: unknown) => {
+    if (Array.isArray(piece)) return piece.forEach(walk);
+    if (piece && typeof piece === "object") {
+      const { i, k, t, v, c } = piece as Record<string, unknown>;
+      out.push(JSON.stringify({ i, k, t, v }));
+      if (c !== undefined) walk(c);
+    }
+  };
+  walk(value);
+  return out.sort().join("|");
+}
+
+const textOf = (value: Entry): string =>
+  typeof value === "string"
+    ? value
+    : JSON.stringify(value).replace(/\{"[^}]*\}/g, " ");
+
+/** The words of a message without its placeholders and plural or select syntax. */
+function bareText(value: Entry): string {
+  if (typeof value !== "string") return textOf(value);
+  const out: string[] = [];
+  const walk = (nodes: ReadonlyArray<IcuNode>) => {
+    for (const node of nodes) {
+      if (node.type === icu.TYPE.literal && node.value !== undefined) out.push(node.value);
+      if (node.options) for (const branch of Object.values(node.options)) walk(branch.value);
+      if (node.children) walk(node.children);
+    }
+  };
+  try {
+    walk(icu.parse(value));
+  } catch {
+    return value;
+  }
+  return out.join(" ");
+}
+
+/** Words the glossary rules out, with the word to use. */
+const GLOSSARY_SLIPS: ReadonlyArray<[RegExp, string]> = [
+  [/رایانه/, "کامپیوتر"],
+  [/زیرایجنت|زیر‌ایجنت/, "ساب‌ایجنت"],
+  [/عامل(?:‌ها)?(?![ی])/, "ایجنت"],
+  [/\bنشست/, "سشن"],
+  [/مخزن/, "ریپو"],
+  [/شاخه/, "برنچ"],
+  [/ادغام/, "مرج"],
+  [/مهارت/, "اسکیل"],
+  [/وظیفه/, "تسک"],
+  [/رشته‌ی گفتگو|ترد/, "گفتگو"],
+];
+
+function problems(key: string, en: Entry, fa: unknown, sameKeys: Set<string>): {
+  errors: string[];
+  warnings: string[];
+} {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  if (typeof en === "string") {
+    if (typeof fa !== "string") return { errors: ["must be a string, as in English"], warnings };
+    try {
+      if (icuShape(en) !== icuShape(fa)) {
+        errors.push(`placeholders or branches differ: en ${icuShape(en)} / fa ${icuShape(fa)}`);
+      }
+    } catch (error) {
+      errors.push(`ICU does not parse: ${(error as Error).message}`);
+    }
+  } else {
+    if (!Array.isArray(fa)) return { errors: ["must be a structured (array) entry, as in English"], warnings };
+    if (listShape(en) !== listShape(fa)) errors.push("JSX elements or variables differ from English");
+  }
+  const text = bareText(fa as Entry);
+  const english = bareText(en);
+  if (JSON.stringify(fa) === JSON.stringify(en) && !sameKeys.has(key) && /[a-z]{3,} [a-z]{3,}/.test(english)) {
+    warnings.push("same as the English (add the key to fa-same.txt if that is right)");
+  }
+  if (/[a-zA-Z]{3,}/.test(english) && !/[؀-ۿ]/.test(text) && !sameKeys.has(key)) {
+    warnings.push("no Persian in the translation");
+  }
+  for (const [slip, word] of GLOSSARY_SLIPS) {
+    if (slip.test(text)) warnings.push(`glossary: use «${word}» (found ${slip.source})`);
+  }
+  if (/[0-9]/.test(text) && !/[0-9]/.test(english)) {
+    warnings.push("Latin digits that are not in the English");
+  }
+  return { errors, warnings };
+}
+
+const [command, ...args] = process.argv.slice(2);
+const en = readJson(EN_PATH);
+const fa = readJson(FA_PATH);
+const sameKeys = same();
+const pending = Object.keys(en).filter((key) => !Object.hasOwn(fa, key));
+
+if (command === "status") {
+  const total = Object.keys(en).length;
+  const stale = Object.keys(fa).filter((key) => !Object.hasOwn(en, key));
+  console.log(`${total - pending.length} of ${total} translated, ${pending.length} left, ${stale.length} stale`);
+} else if (command === "todo") {
+  const from = Number(args[0] ?? 0);
+  const count = Number(args[1] ?? 200);
+  const batch = Object.fromEntries(pending.slice(from, from + count).map((key) => [key, en[key]]));
+  const text = `${JSON.stringify(batch, null, 2)}\n`;
+  if (args[2]) NodeFS.writeFileSync(args[2], text);
+  else process.stdout.write(text);
+} else if (command === "apply" || command === "check") {
+  const incoming: Catalog = command === "apply" ? readJson(args[0] ?? "") : fa;
+  let accepted = 0;
+  let refused = 0;
+  let warned = 0;
+  for (const [key, value] of Object.entries(incoming)) {
+    if (!Object.hasOwn(en, key)) {
+      console.log(`${key}: not in en.json`);
+      refused += 1;
+      continue;
+    }
+    const { errors, warnings } = problems(key, en[key]!, value, sameKeys);
+    for (const message of [...errors.map((e) => `ERROR ${e}`), ...warnings.map((w) => `warn  ${w}`)]) {
+      console.log(`${key}: ${message}  «${textOf(value as Entry).slice(0, 80)}»`);
+    }
+    if (warnings.length > 0) warned += 1;
+    if (errors.length > 0) {
+      refused += 1;
+      continue;
+    }
+    accepted += 1;
+    if (command === "apply") fa[key] = value as Entry;
+  }
+  if (command === "apply") {
+    const ordered = Object.fromEntries(Object.keys(en).filter((key) => Object.hasOwn(fa, key)).map((key) => [key, fa[key]]));
+    NodeFS.writeFileSync(FA_PATH, `${JSON.stringify(ordered, null, 2)}\n`);
+  }
+  console.log(`${accepted} accepted, ${refused} refused, ${warned} with warnings`);
+  if (refused > 0) process.exitCode = 1;
+} else {
+  console.error("usage: node zharf/i18n/fa.ts status | todo <from> <count> [out] | apply <batch.json> | check");
+  process.exitCode = 2;
+}
