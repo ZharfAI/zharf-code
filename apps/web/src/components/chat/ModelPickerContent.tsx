@@ -177,6 +177,8 @@ const MODEL_LIST_ESTIMATED_ITEM_SIZE = 32;
 const ROW_UNITS = 8;
 const ROW_SEPARATOR_UNITS = 0.5;
 const LIST_CHROME_UNITS = 15.5;
+// The open provider's name above its list; Favorites has none.
+const PROVIDER_NAME_UNITS = 6;
 
 function ModelListSeparator() {
   return <div className="h-0.5" />;
@@ -665,7 +667,12 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     for (const [instanceId, subProviders] of subProvidersByInstance) {
       for (const _subProvider of subProviders) addRow(instanceId);
     }
-    return Math.max(0, ...unitsByTab.values());
+    return Math.max(
+      0,
+      ...Array.from(unitsByTab, ([tab, units]) =>
+        tab === "favorites" ? units : units + PROVIDER_NAME_UNITS,
+      ),
+    );
   })();
   const lockedDisabledInstanceIds = (() => {
     if (!isLocked) {
@@ -1139,6 +1146,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
               onMouseDown={(e) => e.stopPropagation()}
               onTouchStart={(e) => e.stopPropagation()}
             />
+
+            {/* Several instances can share a logo (accounts, Zharf), so the open one is named. */}
+            {selectedEntry && !isSearching ? (
+              <div
+                className="h-6 shrink-0 truncate px-4 pt-2 text-xs leading-4 text-muted-foreground"
+                data-model-picker-provider-name
+              >
+                {selectedEntry.displayName}
+              </div>
+            ) : null}
 
             <ModelPickerList
               listRef={modelListRef}

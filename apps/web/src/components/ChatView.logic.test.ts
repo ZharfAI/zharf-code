@@ -720,6 +720,22 @@ describe("resolveComposerProviderSelection", () => {
     },
   );
 
+  it("offers the user's own ready login before the Zharf agents listed ahead of it", () => {
+    const selection = resolveComposerProviderSelection({
+      entries: [
+        entry("claudeAgent", "zharfClaude"),
+        entry("codex", "zharfCodex"),
+        entry("codex"),
+        entry("claudeAgent"),
+      ],
+      candidateInstanceIds: [],
+      lockedProvider: null,
+      lockedInstanceId: null,
+    });
+
+    expect(selection.selectedProviderEntry?.instanceId).toBe("codex");
+  });
+
   it("keeps a signed-out selection instead of silently switching providers", () => {
     const signedOutEntry = entry("antigravity", "google_work", {
       status: "error",

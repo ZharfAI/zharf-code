@@ -417,6 +417,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             <span data-chat-provider-model-picker-icon className="contents">
               <ProviderInstanceIcon
                 driverKind={activeEntry.driverKind}
+                instanceId={activeEntry.instanceId}
                 displayName={activeEntry.displayName}
                 accentColor={activeEntry.accentColor}
                 acpRegistryAgentId={activeEntry.acpRegistryAgentId}

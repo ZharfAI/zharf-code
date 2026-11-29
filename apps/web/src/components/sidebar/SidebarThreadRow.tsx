@@ -244,6 +244,7 @@ function SidebarProviderStack(props: {
   const current = (
     <ProviderInstanceIcon
       driverKind={currentEntry.driverKind}
+      instanceId={currentEntry.instanceId}
       displayName={currentEntry.displayName}
       accentColor={currentEntry.accentColor}
       acpRegistryAgentId={currentEntry.acpRegistryAgentId}

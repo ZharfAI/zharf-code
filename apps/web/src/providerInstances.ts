@@ -247,6 +247,17 @@ export function getDefaultProviderInstanceModel(
 const isSelectableProviderInstanceEntry = (entry: ProviderInstanceEntry): boolean =>
   entry.enabled && entry.isAvailable;
 
+// Zharf agents are paid per use, so a ready agent on the user's own login is chosen before them.
+const isOwnReadyProviderInstanceEntry = (entry: ProviderInstanceEntry): boolean =>
+  !isZharfAgent(entry) && isProviderInstanceHealthy(entry);
+
+/** A thread's driver when none is asked for: the first ready own login's, else the first listed. */
+export function defaultProviderDriverKind(
+  entries: ReadonlyArray<ProviderInstanceEntry>,
+): ProviderDriverKind | undefined {
+  return (entries.find(isOwnReadyProviderInstanceEntry) ?? entries[0])?.driverKind;
+}
+
 export function resolveSelectableProviderInstanceEntry(
   entries: ReadonlyArray<ProviderInstanceEntry>,
   instanceId: ProviderInstanceId | undefined,
@@ -258,6 +269,7 @@ export function resolveSelectableProviderInstanceEntry(
     }
   }
   return (
+    entries.find(isOwnReadyProviderInstanceEntry) ??
     entries.find(isProviderInstanceHealthy) ??
     entries.find((entry) => isSelectableProviderInstanceEntry(entry) && entry.status !== "error")
   );
@@ -288,10 +300,11 @@ export function resolveProjectDefaultProviderModelSelection(
   projectId: ProjectId | null,
 ): ModelSelection | null {
   const entries = providerInstanceEntriesFor(providers, settings, projectId);
-  // Matches resolveComposerProviderSelection: the first driver group wins before any other.
+  // Matches resolveComposerProviderSelection: the default driver group wins before any other.
+  const driverKind = defaultProviderDriverKind(entries);
   const entry =
     resolveSelectableProviderInstanceEntry(
-      entries.filter((candidate) => candidate.driverKind === entries[0]?.driverKind),
+      entries.filter((candidate) => candidate.driverKind === driverKind),
       undefined,
     ) ?? resolveSelectableProviderInstanceEntry(entries, undefined);
   const model = entry ? getDefaultProviderInstanceModel(providers, entry.instanceId) : undefined;

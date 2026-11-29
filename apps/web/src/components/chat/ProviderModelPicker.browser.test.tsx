@@ -343,3 +343,69 @@ it("keeps the touch keyboard down while choosing a provider", async () => {
   await expect.element(page.getByRole("option", { name: /Claude model/ })).toBeVisible();
   await expect.element(search).not.toHaveFocus();
 });
+
+it("marks the Zharf agent with Z and names the open provider, though both share a logo", async () => {
+  // The picker's tab height estimate is for desktop rows; phone-width rows are taller.
+  await page.viewport(1280, 800);
+  const claude = ProviderDriverKind.make("claudeAgent");
+  const entries = deriveProviderInstanceEntries(
+    [
+      ["zharfClaude", "Claude Code (Zharf)"],
+      ["claudeAgent", "Claude"],
+    ].map(([instanceId, displayName]) => ({
+      instanceId: ProviderInstanceId.make(instanceId!),
+      driver: claude,
+      displayName: displayName!,
+      enabled: true,
+      installed: true,
+      version: null,
+      status: "ready" as const,
+      auth: { status: "authenticated" as const },
+      checkedAt: "2026-01-01T00:00:00.000Z",
+      models: ["Opus", "Sonnet", "Haiku", "Fable", "Aion"].map((name) => ({
+        slug: name.toLowerCase(),
+        name: `Claude ${name}`,
+        isCustom: false,
+        capabilities: {},
+      })),
+      slashCommands: [],
+      skills: [],
+    })),
+  );
+  const zharf = entries[0]!;
+  const options = new Map(entries.map((entry) => [entry.instanceId, entry.models]));
+
+  await using screen = await render(
+    <ProviderModelPicker
+      environmentId={null}
+      activeInstanceId={zharf.instanceId}
+      model="opus"
+      lockedProvider={null}
+      instanceEntries={entries}
+      modelOptionsByInstance={options}
+      onInstanceModelChange={() => {}}
+    />,
+  );
+  const trigger = screen.container.querySelector("[data-chat-provider-model-picker]");
+  expect(trigger?.querySelector("[data-chat-provider-model-picker-icon]")?.textContent).toBe("Z");
+
+  await screen.getByRole("button", { name: "Claude Opus", exact: true }).click();
+  const providerName = () =>
+    document.querySelector("[data-model-picker-provider-name]")?.textContent;
+  await vi.waitFor(() => expect(providerName()).toBe("Claude Code (Zharf)"));
+  const railBadge = (instanceId: string) =>
+    document.querySelector(`[data-model-picker-provider="${instanceId}"]`)?.textContent;
+  expect(railBadge("zharfClaude")).toBe("Z");
+  expect(railBadge("claudeAgent")).toBe("CL");
+
+  await page.getByRole("button", { name: "Claude", exact: true }).click();
+  await vi.waitFor(() => expect(providerName()).toBe("Claude"));
+
+  // The name row must not make a provider tab taller than Favorites, which has none.
+  const pickerHeight = () =>
+    document.querySelector<HTMLElement>("[data-model-picker-content]")?.offsetHeight;
+  const providerTabHeight = pickerHeight();
+  await page.getByRole("button", { name: "Favorites", exact: true }).click();
+  await vi.waitFor(() => expect(providerName()).toBeUndefined());
+  expect(pickerHeight()).toBe(providerTabHeight);
+});
