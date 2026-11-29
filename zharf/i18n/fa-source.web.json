@@ -6186,5 +6186,604 @@
   "bd8e87512fd9bdf2": "Unassigned",
   "4da9b09518a3f47a": "Actions for {command}",
   "5cbab536dac9dc5f": "Unassign",
-  "cd710f3021f96ea8": "Remove"
+  "cd710f3021f96ea8": "Remove",
+  "04f304a6af503ea2": "{share} of cost",
+  "273c1532c1786aa0": "Cost by type",
+  "30381966430dcfa2": "Tokens by type",
+  "0391cf3cac1a9fdb": "Cost by speed",
+  "5ab44a24beb33aa7": "{tokens} tokens have no known price",
+  "bdd13272e8285146": "Set price",
+  "8b7b761c81db9e5c": [
+    "Premium",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    }
+  ],
+  "b93dc3faeb8d9b2e": "{label} ({shortcut})",
+  "71efdf870da332e8": "{start} to {end}",
+  "77100b4211d5cf8c": "Usage breadcrumb",
+  "2f96360836544ae6": "Usage period",
+  "9e5383009cd3f93b": "Usage metric",
+  "67070d5478b6aeec": "Refresh limits",
+  "93a3e5869ba37c86": "Refresh usage",
+  "5dc5cdee2153cd8d": "Connect an environment to see limits.",
+  "a9b664b4dc630ffa": "Connect an environment to see usage.",
+  "d2d071e45a2d6b89": "Select an environment to see limits.",
+  "c9180daea905a0a6": "Select an environment to see usage.",
+  "f0297ec79e896a13": "{environment}: {error}",
+  "61571f4542da9903": "{count, plural, one {{formatted} session} other {{formatted} sessions}}",
+  "b01bf98dd90ee819": "API estimate",
+  "bab34b28e9ee8e88": "Unpriced usage details",
+  "2a57181a9d128463": "{share} of cost · {tokens} tokens",
+  "d8a6a99fbdda0d3e": "{share} of tokens · {cost}",
+  "ae86762909d453d2": "Hourly processed tokens",
+  "ef5c1428abcda046": "Hourly cost",
+  "08f867ac9eaa7508": "Daily processed tokens",
+  "66ab3e4edb2b4fe7": "Daily cost",
+  "ea4beda46b22b8b0": "Processed tokens",
+  "be755794314f7b37": "Cached input",
+  "1c69c1b0ae721e62": "Uncached input",
+  "a35786495a908d4a": "Output",
+  "a8bfe0a7539829e8": "Cache savings",
+  "0886cdaa4f5357cf": "Usage breakdown",
+  "d89ad31bf0aebe92": "Hour",
+  "5e2236ccf9b5ffba": "Day",
+  "c400ae5f6f27b81d": "Usage breakdown by time",
+  "8d2a69e65d453cce": "Counted once across environments sharing a transcript directory: {sources}",
+  "0f3b14055f7bba6f": "{count, plural, one {{count} environments} other {{count} environments}}",
+  "9b84232a3f71dae1": "Some environments could not report usage",
+  "004d25875c02d3eb": "Scanning…",
+  "1210d5c3d0cf203b": "Ready",
+  "9b0277205d8a9b04": "All providers",
+  "31fd849033990734": "No providers",
+  "0d4d01729dabc81e": "{count, plural, one {{count} providers} other {{count} providers}}",
+  "19ace67a44293eba": "Usage",
+  "26f2732fd6317056": [
+    "API estimate excludes",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " unpriced records."
+  ],
+  "6753deea17e91bf5": "ChatGPT shared usage",
+  "b3481abb98960bd9": "Totals",
+  "8a86175b5560c0b4": "Breakdown",
+  "f144193ca84271f5": "Cost",
+  "fc41173bcd7495a4": "Share",
+  "b4ae29a86f8a6ade": "Tokens",
+  "49c4cd88ca4d260a": "No activity in this window.",
+  "0a492183a4c7bb3d": "Unpriced",
+  "7853bd9e23f25bb6": "Total",
+  "873ae13250e5bc5c": "All environments",
+  "e051bdc6c63a0b4b": "No environments connected.",
+  "b11af3f3da3d494e": "Totals are partial while selected environments scan.",
+  "8062808b87ce6032": "Model prices",
+  "cf5409d12fc3f53b": "All providers",
+  "55e99aaf3d0e6af4": "Prices not loaded",
+  "ed447281261f2d0e": "Read-only access",
+  "67633defded66bf7": "Enter a model ID.",
+  "dd84860234f84691": "This model already has a row. Edit its prices there.",
+  "a795359d1ff3b94b": "Environment removed",
+  "aec58818a7b92144": "Connect an environment to set model prices.",
+  "cb743c3c7a882b78": "Select an environment to see and change its model prices.",
+  "7ef7d52a155a756c": "Custom model prices",
+  "45c7e812e54917dd": "Add model price",
+  "68bc1b236beb479c": "Some environment prices are unavailable.",
+  "1d7c1c825867201a": "No custom prices or mappings. Add a row to set one.",
+  "9807b3b1b7737f7b": "New model ID",
+  "9251780434eabeda": "Model ID",
+  "a8caf39f800ebfb2": "Map {model} to model",
+  "df3ed6ae1631af26": "new model",
+  "bed70a4f95b2f17f": "{field} price for {model}",
+  "6a7ff74c32313d11": "Input rate",
+  "bc3e139e2d3b48a8": "Undo reset for {model}",
+  "c7d823495fe132a8": "Remove new model",
+  "3fdcf67a7784790b": "Reset price for {model} to automatic",
+  "5780db6b91f30079": "Undo reset",
+  "5fa2a72e1683ccc3": "Remove row",
+  "12f75ba71c19294f": "Reset to automatic",
+  "8d1dfbc57b91d58e": "Blank cache rates use the input price. Enter 0 for free tokens. A mapped model’s usage counts as the model it maps to.",
+  "3823a9490a8a4778": "Mixed cells keep each environment’s rate until you edit them.",
+  "a6b9c952d640c03a": "Not saved · {error}",
+  "c6fa2905d56a750c": "Saved",
+  "d9e3a6d46b5fb3e2": "Changes apply to {destination}",
+  "faa23eb0efd2a753": "Discard pending changes",
+  "8b2c842e0f21cf71": "Discard changes",
+  "3a7b46756fabebb2": "Retry failed saves",
+  "444207c5e39fb191": "Custom model prices",
+  "551ebfb727b3c9a4": "Prices and mappings apply to all past and future usage on the environments you select.",
+  "61387b1a11ef4210": "Apply to",
+  "04dbd50dba035a4c": "USD / million tokens",
+  "d35fe55664fb3c2c": "Model ID",
+  "3ace8fd09305b601": "Map to",
+  "cb4c62402fe1409a": "Automatic pricing after saving",
+  "8157cac6d08126b7": [
+    "Counted as ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "435dd01dc4455e95": "Hourly processed tokens by provider",
+  "37069a5ef57ee9fa": "Hourly cost by provider",
+  "aa73a1b4208bc912": "Daily processed tokens by provider",
+  "5c3c0e3a9f3e4717": "Daily cost by provider",
+  "0bd41ff995d36a66": "Cache read",
+  "3f0dfe0cb15a3272": "Cache write",
+  "1c9d860be42b1c02": "Output",
+  "684e516076de81fe": "Standard",
+  "3bbcc1b826fef537": "Fast",
+  "66796576034c18ea": "Ultrafast",
+  "218d7bca77da345b": "{target} maps this model. Remove it from \"Apply to\" or clear its mapping first.",
+  "60ccdf9bdb7c3149": "Map to a different model.",
+  "3155a2bd93dd97d9": "{field} is required on {target}.",
+  "757c752842c88658": "Use non-negative numbers for prices.",
+  "a308e844f2e82778": "Model mappings cannot form a cycle on {target}.",
+  "b6be43c36bab124c": "Update server to map models",
+  "1eee306da7eb0382": "Could not save. Try again.",
+  "c8fa587fc0be1938": "Limits",
+  "14955bff9f2f90cd": "Past 24h",
+  "2cddd6095abc734a": "7 days",
+  "53493056306708cf": "30 days",
+  "c719359d18d37ad3": "90 days",
+  "0bd950151ddc6407": "Leave without saving? Your changes to this file are lost.",
+  "c0ba3f6756b09f30": "Unsaved changes",
+  "6914e22d357f0ad6": "Saved and running",
+  "aff389354a031d6f": "The file on disk does not load. The last version that did keeps running.",
+  "858effde748ab563": "Saved, but it does not run yet.",
+  "ddb37138df660942": "Not saved. Nothing changed on the server.",
+  "6ef4db489e40e39e": "Could not save",
+  "c89624a2e9af1793": "{name} is not connected",
+  "b5a352a43adb4c17": "Its workflows show again when it reconnects. Pick another environment to see its runs.",
+  "3dcedb736d20aae5": "Could not read the workflow files",
+  "b09f4df8d76ae8ea": "Delete {file}? The workflows it defines can no longer be started.",
+  "b4535f5a03689d27": "{name} is not connected. What you write here stays, and saves once it is back.",
+  "b54c78d85fd942ea": "Deleted, but what runs has not caught up yet.",
+  "407c228d7da0b7df": "Not deleted. Nothing changed on the server.",
+  "1a6aa10f3cc14fff": "These files do not fit together. What ran before keeps running.",
+  "259312516a1dbe6f": "File name",
+  "2f48ab2aa0586853": "Defines no workflows",
+  "ba5adfa37b55b8c5": [
+    "Line ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ":"
+  ],
+  "d94eb9ab3201b641": "Delete",
+  "84c900d1ae72adc6": "Save",
+  "5912d817be03247a": "The file changed on disk while you were editing. Saving replaces that change.",
+  "0b1e6f5608826387": "Load the file and drop my changes",
+  "f47b4c06aeb77c1c": "Loading the workflow files…",
+  "4353bfd401d58f87": [
+    "Every file in",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    " ",
+    "defines workflows. A change to one is picked up without a restart."
+  ],
+  "0c165251a06f10f1": "New file",
+  "8e97cf734b4463e7": "Create",
+  "2ec0d5108fd6cebe": "No workflows yet. Make the first file here, or ask an agent to write one in that folder.",
+  "5601350626e8cfe9": "Does not load",
+  "21d778a1b9a0c234": "Open beside the run",
+  "62dc4d3a19ff7ca0": "Close tab",
+  "1e25265f2758fce3": "Open as a full thread",
+  "672a3dae06b39402": "Open on its own page",
+  "7755500a4cde5066": "Close the pane",
+  "b8dcbc93a2ca1861": "This run no longer lists it.",
+  "115c69de3202f664": "Open",
+  "a2bbf464a3be4882": "{count, selectordinal, one {{count}st try} two {{count}nd try} few {{count}rd try} other {{count}th try}}",
+  "0398ca6c1d24b92d": "queued, next in line",
+  "0af6d5ffd5166214": "{count, plural, one {queued, {count} ahead} other {queued, {count} ahead}}",
+  "e39f89c909df4db0": "Could not resume the run",
+  "865f034346b82f47": "Cancel {title}? Its agents stop and the run cannot be resumed.",
+  "6bc75632fd9c9136": "Could not cancel the run",
+  "64e50329dcfdd5b0": "Finished",
+  "350162e7cc1ebea4": "Stopped",
+  "0875cf506f4c6810": "Skipped",
+  "3cc43f1dbf3f8e0c": "Cancelled",
+  "ded70e75de6404ba": "Back to the list of runs",
+  "2f4ed7dbd22be30d": "Cancel run",
+  "614e5ad58a795fb5": "Stop",
+  "04b050b0329f0ac8": "took {duration}",
+  "aff78e1774818ff4": "{duration} so far",
+  "38eddd466439afc9": "What the run touched",
+  "156ec271d49ddd70": "What happened",
+  "34f59bbbead0b97f": "{names} and {count} more",
+  "ac1556f6ce89a5ea": "{count} in parallel",
+  "e197c4963bacc746": "{count} running",
+  "f5319ed9e18c0df1": "Asks you",
+  "882a25e9084ae1b2": "Paused",
+  "9a03d8a9afc60387": "Steps so far",
+  "2f2ae791afe01674": "waits for your approval",
+  "24f8060c4ccdf928": "starting",
+  "30a5be40eb956663": "working",
+  "dd7a1e58c2553933": "wakes in {duration}",
+  "95cc952724dd7310": "about to wake",
+  "3cc34921c0128593": "running",
+  "dc90739d391a5e67": "You said {choice}",
+  "4e96712d839ccbff": "{who} said {choice}",
+  "e777db2880f53a46": "nobody answered",
+  "201490988858b511": "withdrawn by {by}",
+  "389f2563b5b763fd": "Quick steps",
+  "99451a5d2d40440f": "Withdrawn by {by}.",
+  "3ee30a50b70fffab": "Withdrawn by {by}: {reason}",
+  "92e129bf413a1220": "withdrawn",
+  "a41c8d758121ad81": "slept",
+  "9db248b770096984": "waited",
+  "49be26a27dcb30e5": "queued",
+  "c76124517af28686": "running for {duration}",
+  "89102905bf09b0e8": "Watch live",
+  "bdf338cdff4118f0": "Transcript",
+  "811e7e992f9ff820": "cannot go on until its workflow version is registered again",
+  "4d4cdf035e98dd57": "waits for you to resume it",
+  "eb5b21dd224a5941": "tries again by itself in {duration}",
+  "6ab3dfa749fde477": "about to try again by itself",
+  "44b6463aa70aa14c": "Why it paused",
+  "cf25e7169ab0eb7a": "Paused at {step}",
+  "56c48c1f220f2754": "Could not answer the question",
+  "a3c43735e1a81498": "Reason for {title}",
+  "bfad234f016cfa3f": "Why, in a sentence. It goes with whichever answer you pick.",
+  "004c41aff9c97873": "Runs",
+  "4dc0c244a2419f6c": [
+    "Part of ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "8c303e8335acb135": [
+    "started",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "8bffb377e2a6a7de": "its version is no longer registered",
+  "f92d9132f7b85d1a": "Loading steps…",
+  "6ebc59f64c761a49": "Nothing yet.",
+  "19097cfb8f5a79cf": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " said",
+    " ",
+    {
+      "t": "span",
+      "i": 2,
+      "c": {
+        "i": 3,
+        "k": "_gt_value_3",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "e7bbf693910057bf": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " said",
+    " ",
+    {
+      "t": "span",
+      "i": 2,
+      "c": {
+        "i": 3,
+        "k": "_gt_value_3",
+        "v": "v"
+      }
+    },
+    ": ",
+    {
+      "i": 4,
+      "k": "_gt_value_4",
+      "v": "v"
+    }
+  ],
+  "a759dccd157d7dae": [
+    "You said",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "593b425188346781": [
+    "You said",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    ": ",
+    {
+      "i": 3,
+      "k": "_gt_value_3",
+      "v": "v"
+    }
+  ],
+  "3759768c5d342c22": [
+    "answered",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "c98009be9a273b31": "Open run",
+  "c8eb9be36d4d51ad": [
+    "Thread on ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "3d9761e81798fcd8": "Resume",
+  "8cebd63fc4c967d5": "Only the failed step runs again; what finished before it is kept.",
+  "bc1e0a2a0f1e9552": "Needs you",
+  "a812f51e970740f1": [
+    "asked",
+    " ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " ",
+    "· the run waits for you"
+  ],
+  "02dfe6c63fd0b8a1": "Add a reason",
+  "19abd94828a3bdbc": "Ask the agent first",
+  "e114d37b32ab0dc7": [
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " needs a reason."
+  ],
+  "46d614fa7b4bf1e5": "Workflow runs",
+  "a18721fa8f328361": "Needs you",
+  "bbf24e7920c1e86b": "Running",
+  "8d6e18d2ad832db6": "All",
+  "f25af5332ffc3734": "Nothing waits on you.",
+  "c3f0119b8d6231f8": "Nothing is running.",
+  "33028dfc1229eaa6": "No runs yet.",
+  "5459bf696a187c26": "Could not load workflow runs",
+  "d57c35d43b0f163a": "This run is not here",
+  "b9aae2f7cdb1a379": "No workflow runs yet",
+  "45a94c724845ec1d": "Other",
+  "8f15f66e545af7c0": "Which runs",
+  "b6409289e0c9a4dd": "Workflow",
+  "035cb02ca1ae4952": "All {count} workflows",
+  "8eeb9cb07d7c59e1": "Kind of question",
+  "e2131cbec8accfe3": "All kinds",
+  "1c635faa2fb45b8b": "Has not run yet.",
+  "e4d1316c85ed7066": "No questions of this kind wait on you.",
+  "156ff7b625287a1e": "Hide skipped",
+  "69b985b97ab45e6b": "Show {count} skipped",
+  "2400254d362de84d": "Loading workflow runs…",
+  "cae5c3205c01d062": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": "A workflow file has a problem."
+    },
+    " ",
+    "The last version that did keeps running."
+  ],
+  "ed8ce6ebc73dc12d": "Open the file",
+  "145e1f7503ba3b2c": [
+    "This environment has no run with that link.",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Back to the runs"
+    }
+  ],
+  "783e616cb0476c17": [
+    "A workflow ties agents, code, schedules and questions to you into one run that survives restarts. Write one under",
+    " ",
+    {
+      "t": "button",
+      "i": 1,
+      "c": "Definitions"
+    },
+    ", or ask an agent to.",
+    " ",
+    {
+      "t": "a",
+      "i": 2,
+      "c": "Read the guide"
+    }
+  ],
+  "5d8d278ff828102d": "All workflows",
+  "3b0f1659172107e4": "All kinds",
+  "39459da07479f482": "Agent",
+  "7741243632056b81": "{step} · transcript",
+  "c512071143a5ba32": "This thread is no longer there.",
+  "ed169d23683fb6ac": "Loading the thread…",
+  "290e0ab40b87dc17": "Workflows breadcrumb",
+  "d869fa720e3dc957": "Environment",
+  "34ad53646f06ed80": "Workflows are off",
+  "8f6589c9e0ac5d4e": "No environment connected",
+  "744127f8dfad7d22": "Connect an environment to see its workflow runs.",
+  "036182ec7e2ee4d4": "Beside the run",
+  "2d6107cb78382d08": "Workflows",
+  "16f7df687349b399": "Definitions",
+  "f0a212aadfe1257b": "Loading the editor…",
+  "20f194e003885e95": [
+    "Turn them on for this server in",
+    " ",
+    {
+      "t": "Link",
+      "i": 1,
+      "c": "Settings → Labs"
+    },
+    "."
+  ],
+  "8367779e149f723b": "Primary environment request failed during {operation} (HTTP {status}).",
+  "c5cd027743a2b5a6": "Invalid pairing token. Check the token and try again.",
+  "0e4b49c8203aae81": "Timed out waiting for authenticated session after bootstrap.",
+  "d7ffde2874d60d4f": "Enter a pairing token to continue.",
+  "5d18537f82794deb": "The local environment is disabled.",
+  "d5ef094f40aedece": "Terminal input",
+  "f7046b10d49caab6": "Terminal scrollback",
+  "24de858bbcf05f40": "Slide {number}",
+  "368d650afefe9f19": "This browser cannot draw slides.",
+  "0a6565f87240008e": "Preview limited to presentations with 1 to 500 slides.",
+  "65b6edd03816790d": "Speaker notes",
+  "0e8e6c1fcc13f183": "This slide could not be drawn.",
+  "b8699141a765d996": "Hidden slide",
+  "1f52f8b06c39fad9": "This workbook has no visible sheets.",
+  "b8a7739d779b44ce": "This sheet could not be opened.",
+  "36aecaca9eb53957": "These cells could not be drawn. Try scrolling to another area.",
+  "9e98f160532df615": "These cells could not be drawn.",
+  "c726d8045319ec23": "Resizing preview...",
+  "04751aaf24771828": "This row or column could not be resized.",
+  "86ab844572d44936": "Select fewer than 200,000 cells to copy.",
+  "6f7a040ff9765c38": "The selected cells could not be copied.",
+  "628799e25f2ae9fd": "Sheets",
+  "60aa1b1bd2558b88": "{count}+ pages",
+  "59dff62c096fda75": "Preview limited to 1,000 pages.",
+  "16929a241a6bc9e3": "{total, plural, one {removed code, showing {shown} of {total} diff lines} other {removed code, showing {shown} of {total} diff lines}}",
+  "f21833072d416544": "{total, plural, one {showing {shown} of {total} diff lines} other {showing {shown} of {total} diff lines}}",
+  "26db306011e06483": "Open {path} in Code",
+  "c55ca84447d16b92": "Ask the agent about these lines…",
+  "dd4d954561a97a95": "Ask agent",
+  "150a57dcd79b7ff4": [
+    "Loading ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "..."
+  ],
+  "e2e683ba0b4fa1a6": [
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    " ",
+    "lines ",
+    {
+      "i": 3,
+      "k": "_gt_value_3",
+      "v": "v"
+    },
+    "-",
+    {
+      "i": 4,
+      "k": "_gt_value_4",
+      "v": "v"
+    },
+    " are not in the loaded diff."
+  ],
+  "400e883fd0e1a9b6": "Open in Code",
+  "18c886b0a5da0706": "{count, plural, one {{count} note} other {{count} notes}}",
+  "00e01016036ec853": "Notes on this stop",
+  "201f880a01df62fd": "Review tour",
+  "227d836a09e8da9e": "{total, plural, one {{reviewed} of {total} read} other {{reviewed} of {total} read}}",
+  "2ddcdfac8cc6a631": "Stop {number}, read",
+  "3c1b7cb5b0ae0669": "Look closely",
+  "b9dba35bf970552b": "A tradeoff to weigh",
+  "9173eff07b57c792": "A contract to check",
+  "5ac20fc98e4c786d": "A product call",
+  "bde8657632282d3c": "A risk to judge",
+  "63a512eaa88bae11": "An accessibility call",
+  "aa23cd397340dc2a": "Previous stop",
+  "61c0ffead5474039": "Next stop",
+  "9214357bfa6a4f17": "Also in this stop",
+  "d9b00d6bf66b302f": "Files in this stop",
+  "b24ff1d13c5b890a": "Loading the diff...",
+  "960379d8d8e68f9c": "This file is not in the loaded diff.",
+  "7f374cd57f92706d": "Ask an agent: ",
+  "0a94b4b3f28dc66f": [
+    "Stop ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " of ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    }
+  ],
+  "8a79c29136eccfc5": "Questions to consider",
+  "ece7c08d198323df": "Ask about this stop",
+  "f73ebbb67abc9f7b": [
+    "Next: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "dc51df37e4ab575c": "Finish review",
+  "15672ff2f044d23a": [
+    "The diff could not be loaded, so excerpts are missing: ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    }
+  ],
+  "b30e4bab74bac872": "This change has no files to tour.",
+  "27d76249d09eb69f": "Review guide ready",
+  "faa3bb26abb39c93": "Review guide failed",
+  "b7df38b7d8792d78": "Open guide",
+  "9e91e9a77b664e4e": "Could not start a review guide"
 }
