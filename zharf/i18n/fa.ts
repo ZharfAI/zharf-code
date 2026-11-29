@@ -1,16 +1,7 @@
 /**
- * The Persian catalog (apps/web/src/i18n/translations/fa.json): what is left to translate, batches
- * to translate, and a check that every translation keeps what the app needs.
- *
- *   node zharf/i18n/fa.ts status
- *   node zharf/i18n/fa.ts todo <from> <count> [out.json]   untranslated entries in catalog order
- *   node zharf/i18n/fa.ts apply <batch.json>                validate and merge {key: persian}
- *   node zharf/i18n/fa.ts validate <batch.json>             the same checks, nothing written
- *   node zharf/i18n/fa.ts check                             validate the whole catalog
- *
- * Catalog order follows the source files, so a run of keys is usually one feature.
- * A translation is refused when it changes a placeholder, a plural or select branch, or a JSX
- * element of a structured entry. Glossary slips (zharf/i18n/glossary-fa.md) are warnings.
+ * The Persian catalog: what is left, batches to translate, and a check that every translation keeps
+ * the placeholders, plural and select branches and JSX of its English. Run with no arguments for
+ * the commands; FA_APP=desktop works on the desktop app's catalog.
  */
 import * as NodeFS from "node:fs";
 import * as NodeModule from "node:module";
@@ -98,9 +89,7 @@ function listShape(value: ReadonlyArray<unknown>): string {
 }
 
 const textOf = (value: Entry): string =>
-  typeof value === "string"
-    ? value
-    : JSON.stringify(value).replace(/\{"[^}]*\}/g, " ");
+  typeof value === "string" ? value : JSON.stringify(value).replace(/\{"[^}]*\}/g, " ");
 
 /** The words of a message without its placeholders and plural or select syntax. */
 function bareText(value: Entry): string {
@@ -144,7 +133,12 @@ const GLOSSARY_SLIPS: ReadonlyArray<[RegExp, string]> = [
   [/رسانه/, "فایل یا عکس"],
 ];
 
-function problems(key: string, en: Entry, fa: unknown, sameKeys: Set<string>): {
+function problems(
+  key: string,
+  en: Entry,
+  fa: unknown,
+  sameKeys: Set<string>,
+): {
   errors: string[];
   warnings: string[];
 } {
@@ -160,12 +154,18 @@ function problems(key: string, en: Entry, fa: unknown, sameKeys: Set<string>): {
       errors.push(`ICU does not parse: ${(error as Error).message}`);
     }
   } else {
-    if (!Array.isArray(fa)) return { errors: ["must be a structured (array) entry, as in English"], warnings };
-    if (listShape(en) !== listShape(fa)) errors.push("JSX elements or variables differ from English");
+    if (!Array.isArray(fa))
+      return { errors: ["must be a structured (array) entry, as in English"], warnings };
+    if (listShape(en) !== listShape(fa))
+      errors.push("JSX elements or variables differ from English");
   }
   const text = bareText(fa as Entry);
   const english = bareText(en);
-  if (JSON.stringify(fa) === JSON.stringify(en) && !sameKeys.has(key) && /[a-z]{3,} [a-z]{3,}/.test(english)) {
+  if (
+    JSON.stringify(fa) === JSON.stringify(en) &&
+    !sameKeys.has(key) &&
+    /[a-z]{3,} [a-z]{3,}/.test(english)
+  ) {
     warnings.push("same as the English (add the key to fa-same.txt if that is right)");
   }
   if (/[a-zA-Z]{3,}/.test(english) && !/[؀-ۿ]/.test(text) && !sameKeys.has(key)) {
@@ -199,7 +199,9 @@ const pending = Object.keys(en).filter((key) => !Object.hasOwn(fa, key));
 if (command === "status") {
   const total = Object.keys(en).length;
   const stale = Object.keys(fa).filter((key) => !Object.hasOwn(en, key));
-  console.log(`${total - pending.length} of ${total} translated, ${pending.length} left, ${stale.length} stale`);
+  console.log(
+    `${total - pending.length} of ${total} translated, ${pending.length} left, ${stale.length} stale`,
+  );
 } else if (command === "todo") {
   const from = Number(args[0] ?? 0);
   const count = Number(args[1] ?? 200);
@@ -220,7 +222,10 @@ if (command === "status") {
       continue;
     }
     const { errors, warnings } = problems(key, en[key]!, value, sameKeys);
-    for (const message of [...errors.map((e) => `ERROR ${e}`), ...warnings.map((w) => `warn  ${w}`)]) {
+    for (const message of [
+      ...errors.map((e) => `ERROR ${e}`),
+      ...warnings.map((w) => `warn  ${w}`),
+    ]) {
       console.log(`${key}: ${message}  «${textOf(value as Entry).slice(0, 80)}»`);
     }
     if (warnings.length > 0) warned += 1;
@@ -232,7 +237,11 @@ if (command === "status") {
     if (command === "apply") fa[key] = value as Entry;
   }
   if (command === "apply") {
-    const ordered = Object.fromEntries(Object.keys(en).filter((key) => Object.hasOwn(fa, key)).map((key) => [key, fa[key]]));
+    const ordered = Object.fromEntries(
+      Object.keys(en)
+        .filter((key) => Object.hasOwn(fa, key))
+        .map((key) => [key, fa[key]]),
+    );
     NodeFS.writeFileSync(FA_PATH, `${JSON.stringify(ordered, null, 2)}\n`);
     writeSource(ordered);
   }
@@ -260,7 +269,9 @@ if (command === "status") {
     }
     const english = source[key];
     const targets = english === undefined ? [] : (byText.get(JSON.stringify(english)) ?? []);
-    const free = targets.filter((target) => !Object.hasOwn(fa, target) && !Object.hasOwn(next, target));
+    const free = targets.filter(
+      (target) => !Object.hasOwn(fa, target) && !Object.hasOwn(next, target),
+    );
     if (free.length > 0) {
       for (const target of free) next[target] = value;
       moved += 1;
@@ -268,12 +279,18 @@ if (command === "status") {
       dropped += 1;
     }
   }
-  const ordered = Object.fromEntries(Object.keys(en).filter((key) => Object.hasOwn(next, key)).map((key) => [key, next[key]]));
+  const ordered = Object.fromEntries(
+    Object.keys(en)
+      .filter((key) => Object.hasOwn(next, key))
+      .map((key) => [key, next[key]]),
+  );
   NodeFS.writeFileSync(FA_PATH, `${JSON.stringify(ordered, null, 2)}\n`);
   writeSource(ordered);
   const left = Object.keys(en).filter((key) => !Object.hasOwn(ordered, key)).length;
   console.log(`${kept} kept, ${moved} moved to new keys, ${dropped} dropped, ${left} to translate`);
 } else {
-  console.error("usage: node zharf/i18n/fa.ts status | todo <from> <count> [out] | apply|validate <batch.json> | check | rekey");
+  console.error(
+    "usage: node zharf/i18n/fa.ts status | todo <from> <count> [out] | apply|validate <batch.json> | check | rekey",
+  );
   process.exitCode = 2;
 }

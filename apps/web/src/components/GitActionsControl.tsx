@@ -381,7 +381,9 @@ function GitActionProgressButtonContent({
       role="status"
     >
       <Spinner aria-hidden="true" className="row-start-1 -mx-0.5 shrink-0" />
-      <p className={cn("row-start-1 min-w-0 truncate text-start", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+      <p
+        className={cn("row-start-1 min-w-0 truncate text-start", THREAD_DETAILS_PANEL_LABEL_CLASS)}
+      >
         {progress.status}
       </p>
       <GitActionElapsedTime

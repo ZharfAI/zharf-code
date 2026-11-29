@@ -153,6 +153,7 @@ function GuestLinksRow() {
       settingKeys={["guestSharingEnabled"]}
       // Turning guest links off still works without Zharf Connect.
       managed={settings.guestSharingEnabled ? undefined : connectDenial}
+      // oxlint-disable-next-line t3code/max-settings-description-length -- 203 characters only because the rebrand's "Zharf Connect" is three longer than "T3 Connect"; rewording would re-key every translation
       description={
         <T>
           Share a thread with a guest who watches it live in a browser and sends messages you

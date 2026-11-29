@@ -111,6 +111,9 @@ const WHOLE_TEXT_NAMES = new Set([
 const PROPER_NOUNS = [
   "T3 Code",
   "T3 Connect",
+  // Zharf Code's own names (the rebrand of the two above).
+  "Zharf Code",
+  "Zharf Connect",
   "T3 Chat",
   "GitHub",
   "GitLab",
