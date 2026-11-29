@@ -91,12 +91,16 @@ that uses it.
 | steer / queue / queued message | هدایت / صف / پیام در صف | |
 | context (model) / compact | کانتکست / فشرده‌سازی | |
 | fetch / submodule / logs | فچ / ساب‌ماژول / لاگ | |
-| credential | اعتبارنامه | |
+| credential | کلید | «کلید اتصال»، «کلید راه‌اندازی» (bootstrap credential); not «اعتبارنامه» (bookish) |
 | scheduled task / webhook | تسک زمان‌بندی‌شده / وب‌هوک | |
 | delegate, assign / interrupt | واگذار کردن / قطع کردن | |
 | attachment / theme / preferences | پیوست / تم / ترجیحات | |
 | operating system | سیستم‌عامل | |
-| settle / settled / un-settle / auto-settle | اتمام گفت‌وگو / تمام‌شده / فعال کردن دوباره‌ی گفت‌وگو / اتمام خودکار | sidebar group «تمام‌شده‌ها» |
+| upload / load | آپلود / بارگذاری | «بارگذاری» alone was read as both |
+| media (attached) | فایل / عکس و ویدئو | «رسانه» reads as news media |
+| trust (a link, a host) | اعتماد | not «اطمینان» |
+| turn | نوبت | for a counted exchange; "stop the current turn" = «توقف کار فعلی ایجنت» |
+| settle / settled / un-settle / auto-settle | تمام کردن گفت‌وگو / تمام‌شده / فعال کردن دوباره‌ی گفت‌وگو / تمام کردن خودکار | not «اتمام» (bookish); sidebar group «تمام‌شده‌ها» |
 | snooze / snoozed / wake | تعویق / به تعویق افتاده / پایان تعویق | |
 | inbox | صندوق ورودی | |
 | ref (git) | ref | in Latin; plural «ref‌ها» |
@@ -142,6 +146,11 @@ Inline confirmations are short questions: «مرج شود؟»، «بسته شو�
 - Agent tool rows have no subject on screen: the agent is the implied subject, in the past
   («{count} ایشو را خواند»، «سعی کرد … را بخواند»); an ongoing state in the present («زیر نظر دارد»).
 - In Persian settings paths «→» becomes «←»; macOS names stay in Latin with their own arrow.
+- No ezafe chains of three or more nouns («بستن پیام آماده بودن ارائه‌دهنده‌ی X»): break them into
+  a clause or quote the label («بستن پیام «X آماده است»»).
+- When a program is what runs, say so intransitively: «Zharf Code با نسخه‌ی Intel اجرا می‌شود», not
+  «Zharf Code نسخه‌ی Intel را اجرا می‌کند».
+- «پشتیبانی» takes «از»; check every verb's preposition.
 
 Never translated: product and company names (Zharf Code, Claude, Claude Code, Codex, OpenAI,
 Anthropic, GitHub, Git, MCP), file names, commands, keyboard keys, and every `{placeholder}`.
