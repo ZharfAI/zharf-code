@@ -79,7 +79,10 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
 
 - On first start the server adds the two agents, `zharfClaude` and `zharfCodex`, with the
   variables above and a blank key, so a key or login in the user's shell never reaches the
-  platform. One the user removes is not added again (`userdata/zharf-agents.json`).
+  platform. One the user removes is not added again (`userdata/zharf-agents.json`), until they
+  add it back from the Zharf card in Add provider, which saves only its id, driver and name: the
+  server seeds again on every settings change, so the agent is pointed at the platform as it is
+  saved.
 - Their sign-in is the platform's device flow (`client: "zharf-code"`). The key is saved as a
   secret variable in both agents (secret store, not `settings.json`), with the platform's coding
   models; the model list is refreshed in the background at each start.
@@ -88,7 +91,16 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
 - `ZHARF_CODE_PLATFORM_URL` points a development build at another platform;
   `ZHARF_CODE_AGENTS=off` leaves the agents out (the server's tests set it, since upstream's
   tests expect only upstream's agents).
-- The welcome page leads with this sign-in, and the Zharf agents' rows have no sign-in of their own.
+- The welcome page and Add provider lead with this sign-in, and the Zharf agents' rows have no
+  sign-in of their own. The server sends the Zharf agents first in its provider list
+  (`orderProviderSnapshots`), so every client lists them first.
+
+## Updates
+
+The desktop app checks platform.zharf.ai hourly, downloads what it finds, and on macOS and Windows
+installs it when the app quits; on Linux, where a `.deb` asks for a password, it waits for Restart
+to update (`apps/desktop/src/updates/DesktopUpdates.ts`). Upstream checks every four hours and
+downloads only when asked.
 
 ## claude-swap accounts
 

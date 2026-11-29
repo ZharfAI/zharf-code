@@ -63,6 +63,34 @@ describe("groupWelcomeAgents", () => {
     expect(groups.readyCount).toBe(2);
   });
 
+  it("lists the Zharf agents first, even before agents that are ready", () => {
+    const zharf = (name: string, instanceId: string) =>
+      provider("Zharf", {
+        instanceId: ProviderInstanceId.make(instanceId),
+        displayName: name,
+        auth: { status: "unauthenticated" },
+        status: "error",
+      });
+    const groups = groupWelcomeAgents(
+      [
+        provider("Claude"),
+        zharf("Codex (Zharf)", "zharfCodex"),
+        zharf("Claude Code (Zharf)", "zharfClaude"),
+        provider("Codex"),
+      ],
+      undefined,
+      nameOf,
+      allowAll,
+    );
+
+    expect(names(groups.found)).toEqual([
+      "Claude Code (Zharf)",
+      "Codex (Zharf)",
+      "Claude",
+      "Codex",
+    ]);
+  });
+
   it("uses this computer's settings and keeps agents that failed to load with the found ones", () => {
     const acpRegistry = ProviderDriverKind.make("acpRegistry");
     const settings: Pick<ServerSettings, "providerInstances" | "projectSettingsOverrides"> = {
