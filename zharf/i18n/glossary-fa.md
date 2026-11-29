@@ -119,6 +119,13 @@ that uses it.
 | voice input / transcription | ورودی صوتی / تبدیل صدا به متن | |
 | Settings labels quoted elsewhere | «محیط‌ها» (Environments)، «صدا» (Voice)، «ساخت لینک» (Create link)، «کلاینت‌های مجاز» (Authorized clients)، «انتشار ریپو» (Publish repository)، «خانه» (Home) | |
 | "Provider" meaning GitHub/GitLab | میزبان | agent runtimes stay ارائه‌دهنده |
+| Stable / Nightly (update tracks) | پایدار / شبانه | the track-switch "Review" button = بازبینی |
+| integration / Integrations | یکپارچه‌سازی / یکپارچه‌سازی‌ها | not «اتصال», which is pairing |
+| endpoint / bearer | endpoint / bearer | in Latin |
+| upstream (git) / detached HEAD | ریموت / «HEAD روی هیچ برنچی نیست» | default branch = برنچ پیش‌فرض |
+| child task / delegated task / goal / token budget | تسک فرعی / تسک واگذارشده / هدف / سقف توکن | |
+| simulator / snapshot / hover / drag | شبیه‌ساز / اسنپ‌شات / هاور / کشیدن و رها کردن | browser dialog = دیالوگ |
+| durations and sizes | «{count} ثانیه / دقیقه / ساعت / روز»، «مگابایت / کیلوبایت» | quantities in sentences take Persian digits; HTTP codes and versions stay Latin |
 
 Inline confirmations are short questions: «مرج شود؟»، «بسته شود؟».
 
