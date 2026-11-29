@@ -4,6 +4,7 @@
  */
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
@@ -57,19 +58,37 @@ const unreachable = (cause: unknown) =>
     cause,
   });
 
+/**
+ * Sends a request, and sends it again while no reply comes back: a connection that took longer
+ * than the HTTP stack's 10 seconds to open (a busy computer, a slow link) or one that dropped.
+ * A reply, whatever its status, is final. Three tries in all, one and then two seconds apart.
+ */
+const send = Effect.fn("ZharfPlatform.send")(function* (
+  request: HttpClientRequest.HttpClientRequest,
+  timeout: Duration.Input,
+) {
+  const client = yield* HttpClient.HttpClient;
+  return yield* client
+    .execute(request)
+    .pipe(
+      Effect.timeout(timeout),
+      Effect.retry({ times: 2, schedule: Schedule.exponential("1 second") }),
+      Effect.mapError(unreachable),
+    );
+});
+
 /** Starts a device sign-in. The user approves it at `verification_uri_complete` in a browser. */
 export const startDevice = Effect.fn("ZharfPlatform.startDevice")(function* (
   baseUrl: string,
   clientName: string,
 ) {
-  const client = yield* HttpClient.HttpClient;
-  const response = yield* client
-    .execute(
-      HttpClientRequest.post(`${baseUrl}/api/cli/device`).pipe(
-        HttpClientRequest.bodyJsonUnsafe({ client_name: clientName, client: "zharf-code" }),
-      ),
-    )
-    .pipe(Effect.timeout("20 seconds"), Effect.mapError(unreachable));
+  // A start sent again after a lost reply only leaves an unused code behind, which expires.
+  const response = yield* send(
+    HttpClientRequest.post(`${baseUrl}/api/cli/device`).pipe(
+      HttpClientRequest.bodyJsonUnsafe({ client_name: clientName, client: "zharf-code" }),
+    ),
+    "20 seconds",
+  );
   if (response.status === 429) {
     return yield* new ZharfPlatformError({
       detail: "Too many sign-in attempts from this network. Wait a while and try again.",
@@ -159,10 +178,7 @@ const isCodingModel = (model: PlatformModel): boolean =>
 
 /** The platform's coding models, in the platform's order. The list is public. */
 export const codingModels = Effect.fn("ZharfPlatform.codingModels")(function* (baseUrl: string) {
-  const client = yield* HttpClient.HttpClient;
-  const response = yield* client
-    .execute(HttpClientRequest.get(`${baseUrl}/v1/models`))
-    .pipe(Effect.timeout("30 seconds"), Effect.mapError(unreachable));
+  const response = yield* send(HttpClientRequest.get(`${baseUrl}/v1/models`), "30 seconds");
   const body = yield* HttpClientResponse.filterStatusOk(response).pipe(
     Effect.flatMap(HttpClientResponse.schemaBodyJson(PlatformModels)),
     Effect.mapError(
@@ -184,12 +200,10 @@ export type ZharfBalance = typeof Balance.Type;
 
 /** What the key may still spend (GET /v1/balance), or null when the platform no longer knows it. */
 export const balance = Effect.fn("ZharfPlatform.balance")(function* (baseUrl: string, key: string) {
-  const client = yield* HttpClient.HttpClient;
-  const response = yield* client
-    .execute(
-      HttpClientRequest.get(`${baseUrl}/v1/balance`).pipe(HttpClientRequest.bearerToken(key)),
-    )
-    .pipe(Effect.timeout("20 seconds"), Effect.mapError(unreachable));
+  const response = yield* send(
+    HttpClientRequest.get(`${baseUrl}/v1/balance`).pipe(HttpClientRequest.bearerToken(key)),
+    "20 seconds",
+  );
   // 401: unknown or revoked key; 403: a suspended account. Both need a new sign-in or support.
   if (response.status === 401 || response.status === 403) return null;
   return yield* HttpClientResponse.filterStatusOk(response).pipe(
