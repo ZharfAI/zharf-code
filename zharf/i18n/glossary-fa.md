@@ -54,5 +54,33 @@ that uses it.
 | browser / preview | مرورگر / پیش‌نمایش | |
 | archive / pin | بایگانی / سنجاق کردن | |
 
+## Terms settled while translating (follow these too)
+
+| English | Persian | Notes |
+|---|---|---|
+| merge request / change request | مرج ریکوئست / درخواست تغییر | PR and MR stay Latin where short |
+| PR review conversation | بحث | keeps it apart from agent threads (گفتگو) on the same screens |
+| comment / reviewer / review guide | کامنت / بازبین / راهنمای بازبینی | |
+| issue / label / maintainer / fork | ایشو / برچسب / نگهدارنده / فورک | |
+| workflow (GitHub Actions) / secrets | ورک‌فلو / سکرت‌ها | |
+| CI check(s) | چک / چک‌ها | "Checking…" is «در حال بررسی…» |
+| auto-merge / squash / revert / clone | مرج خودکار / اسکواش / برگرداندن / کلون | fast-forward stays Latin |
+| conflict | تداخل | |
+| base branch / draft | برنچ پایه / پیش‌نویس | Ready for review = آماده‌ی بازبینی |
+| Changes requested / Review required / Approved | نیاز به تغییر / نیاز به بازبینی / تأییدشده | Passing / Failing = موفق / ناموفق |
+| stacked PR / stack | پول ریکوئست پشته‌ای / پشته | "Stacked on X" = «بر پایه‌ی X» |
+| source control | کنترل نسخه | Settings section «کنترل نسخه و ایشوها» |
+| send | ارسال | the composer's Send button |
+| command palette | پالت دستورها | |
+| URL / paste / refresh | آدرس / جای‌گذاری / تازه‌سازی | update stays به‌روزرسانی |
+| tab / client / desktop app | تب / کلاینت / نسخه‌ی دسکتاپ | |
+| clipboard / media / character | کلیپ‌بورد / رسانه / کاراکتر | |
+| screenshot / recording / annotation | اسکرین‌شات / ضبط / یادداشت | |
+| cache / cookies | کش / کوکی‌ها | Hard reload = بارگذاری دوباره بدون کش |
+| timeline / activity / reference (#123) | خط زمانی / فعالیت / شناسه | |
+| right panel | پنل کناری | no direction: the layout mirrors |
+
+Inline confirmations are short questions: «مرج شود؟»، «بسته شود؟».
+
 Never translated: product and company names (Zharf Code, Claude, Claude Code, Codex, OpenAI,
 Anthropic, GitHub, Git, MCP), file names, commands, keyboard keys, and every `{placeholder}`.

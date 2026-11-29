@@ -77,8 +77,16 @@ function listShape(value: ReadonlyArray<unknown>): string {
   const walk = (piece: unknown) => {
     if (Array.isArray(piece)) return piece.forEach(walk);
     if (piece && typeof piece === "object") {
-      const { i, k, t, v, c } = piece as Record<string, unknown>;
-      out.push(JSON.stringify({ i, k, t, v }));
+      const { i, k, t, v, c, d } = piece as Record<string, unknown>;
+      // A Branch's data keeps its keys (d.t and the names in d.b); only the text in d.b changes.
+      const data =
+        d && typeof d === "object"
+          ? {
+              t: (d as Record<string, unknown>).t,
+              b: Object.keys(((d as Record<string, unknown>).b as object | undefined) ?? {}).sort(),
+            }
+          : undefined;
+      out.push(JSON.stringify({ i, k, t, v, data }));
       if (c !== undefined) walk(c);
     }
   };
