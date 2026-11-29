@@ -17,11 +17,15 @@ import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 
 const ROOT = NodePath.resolve(import.meta.dirname, "../..");
-const CATALOGS = NodePath.join(ROOT, "apps/web/src/i18n/translations");
+/** FA_APP=desktop works on the desktop app's catalog (native menus and dialogs) instead. */
+const APP = process.env.FA_APP === "desktop" ? "desktop" : "web";
+const CATALOGS = NodePath.join(ROOT, `apps/${APP}/src/i18n/translations`);
 const EN_PATH = NodePath.join(CATALOGS, "en.json");
 const FA_PATH = NodePath.join(CATALOGS, "fa.json");
 /** Keys whose Persian is rightly the same as the English (names, commands). */
 const SAME_PATH = NodePath.join(import.meta.dirname, "fa-same.txt");
+/** The English each Persian entry was translated from, so `rekey` can follow an upstream sync. */
+const SOURCE_PATH = NodePath.join(import.meta.dirname, `fa-source.${APP}.json`);
 
 type Entry = string | ReadonlyArray<unknown>;
 type Catalog = Record<string, Entry>;
@@ -156,6 +160,16 @@ function problems(key: string, en: Entry, fa: unknown, sameKeys: Set<string>): {
   return { errors, warnings };
 }
 
+/** Records, for every translated key, the English it was translated from. */
+function writeSource(translated: Catalog): void {
+  const source = Object.fromEntries(
+    Object.keys(translated)
+      .filter((key) => Object.hasOwn(en, key))
+      .map((key) => [key, en[key]]),
+  );
+  NodeFS.writeFileSync(SOURCE_PATH, `${JSON.stringify(source, null, 2)}\n`);
+}
+
 const [command, ...args] = process.argv.slice(2);
 const en = readJson(EN_PATH);
 const fa = readJson(FA_PATH);
@@ -200,10 +214,46 @@ if (command === "status") {
   if (command === "apply") {
     const ordered = Object.fromEntries(Object.keys(en).filter((key) => Object.hasOwn(fa, key)).map((key) => [key, fa[key]]));
     NodeFS.writeFileSync(FA_PATH, `${JSON.stringify(ordered, null, 2)}\n`);
+    writeSource(ordered);
   }
   console.log(`${accepted} accepted, ${refused} refused, ${warned} with warnings`);
   if (refused > 0) process.exitCode = 1;
+} else if (command === "rekey") {
+  // After merging an upstream sync: en.json has new keys for changed English. A Persian entry
+  // whose key is gone moves to the new key with the same English text; the rest are dropped,
+  // and their English shows up in `todo`.
+  const source = readJson(SOURCE_PATH);
+  const byText = new Map<string, string[]>();
+  for (const [key, value] of Object.entries(en)) {
+    const text = JSON.stringify(value);
+    byText.set(text, [...(byText.get(text) ?? []), key]);
+  }
+  const next: Catalog = {};
+  let kept = 0;
+  let moved = 0;
+  let dropped = 0;
+  for (const [key, value] of Object.entries(fa)) {
+    if (Object.hasOwn(en, key)) {
+      next[key] = value;
+      kept += 1;
+      continue;
+    }
+    const english = source[key];
+    const targets = english === undefined ? [] : (byText.get(JSON.stringify(english)) ?? []);
+    const free = targets.filter((target) => !Object.hasOwn(fa, target) && !Object.hasOwn(next, target));
+    if (free.length > 0) {
+      for (const target of free) next[target] = value;
+      moved += 1;
+    } else {
+      dropped += 1;
+    }
+  }
+  const ordered = Object.fromEntries(Object.keys(en).filter((key) => Object.hasOwn(next, key)).map((key) => [key, next[key]]));
+  NodeFS.writeFileSync(FA_PATH, `${JSON.stringify(ordered, null, 2)}\n`);
+  writeSource(ordered);
+  const left = Object.keys(en).filter((key) => !Object.hasOwn(ordered, key)).length;
+  console.log(`${kept} kept, ${moved} moved to new keys, ${dropped} dropped, ${left} to translate`);
 } else {
-  console.error("usage: node zharf/i18n/fa.ts status | todo <from> <count> [out] | apply <batch.json> | check");
+  console.error("usage: node zharf/i18n/fa.ts status | todo <from> <count> [out] | apply|validate <batch.json> | check | rekey");
   process.exitCode = 2;
 }

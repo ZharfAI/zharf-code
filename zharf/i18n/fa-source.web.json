@@ -1,0 +1,170 @@
+{
+  "dbd798f9304e4743": "This image is too large or has no usable dimensions. Try saving it instead.",
+  "9c50c483b1d97631": "Image copying is unavailable in this browser.",
+  "a2a3fa5baf64305c": "The image could not be converted to PNG.",
+  "26dca8ee72dc5d74": "Could not read settings",
+  "52e7a660ce883609": "Still connecting",
+  "9a50b20569f2c9e7": "Your saved settings could not be loaded.",
+  "960cab6ae4095ff1": "Zharf Code could not confirm this workspace.",
+  "573a9e6b17f4e9e3": "Reload",
+  "d6c31ff9bb97570e": "Scan limit reached. Some projects or conversations may be missing.",
+  "da6f86321113fb7b": "This connection cannot import projects or thread history.",
+  "1cdf16e5edb6bd99": "this computer",
+  "8893cd596459e03f": "Finishing setup",
+  "761c68c5ba05cd29": "One moment.",
+  "bfce9883d7ef1bf7": "Some history was not imported",
+  "7f1520773b596b7a": "{count, plural, one {Imported {count} thread} other {Imported {count} threads}}",
+  "b923ddc935ea2555": "Could not finish setup",
+  "152184c4aefef5d1": "Your settings could not be saved. Try again.",
+  "23ec0110d2170502": "Welcome",
+  "fd8f75f97a5c0e6d": "Importing…",
+  "cd609620fafff02b": "{count, plural, one {Import {count} project and start} other {Import {count} projects and start}}",
+  "99decfb4ea686b61": "Import threads and start",
+  "88ddebac4d96eb62": "Start",
+  "45191bc047873082": "Zharf",
+  "9877b52c6722fe99": "Could not turn on {agent}",
+  "15903f7ea6a43f95": "{action}: {agent}",
+  "82e9b02a3e95e425": "Turn on: {agent}",
+  "72fc7ba5bac9e666": "Update",
+  "a91e7d543039be52": "Set up: {agent}",
+  "4681c4c9541539a4": "Sign in",
+  "8d712e3b01096e79": "Details",
+  "c193540d6298ce6a": "Set up",
+  "2ca89fd7bbd7ea94": "This connection cannot control terminals.",
+  "fb41d01d5dadcac0": "This connection cannot manage agents.",
+  "2632f324dc2d9c48": "Agents",
+  "598d1d38b945c279": "Add more agents",
+  "615a8310fb4afa0b": "Set up an agent",
+  "878c6bcda7eb5adc": "Could not check projects. {error}",
+  "e6bcf138d25188d7": "{count, plural, one {Import {count} project and their threads} other {Import {count} projects and their threads}}",
+  "d72f296745294c3a": "Import projects and their threads",
+  "18d144bcd97f0371": "Hide",
+  "54fc1526df1c0cce": "{count, plural, one {Review all {count}} other {Review all {count}}}",
+  "bd2304f25f6f999e": "{selected, plural, one {{selected} of {total} selected} other {{selected} of {total} selected}}",
+  "228cd9fd55a55070": "Could not check projects again. {error}",
+  "1cc599c5f5874014": "Phone",
+  "64367a7892a9b203": "Zharf Code app for iPhone and Android",
+  "48f84307dc756549": "Check Zharf Connect",
+  "abb9d2f49a5607c9": "Zharf Connect is on, but the app cannot reach this computer.",
+  "96557a906f6167b9": "Signed in. Share this computer so the app can reach it.",
+  "a8c7bd8349214c14": "Could not save Codex setup",
+  "4c180d45134b7da4": "Review the command, then press Enter to run it.",
+  "728b7fa1184ea9c8": "Could not open the setup terminal.",
+  "8769d29d8434e535": "Preparing command...",
+  "f3889aa139ecefa7": "Install {agent}",
+  "b79e42281b0acc9e": "{count, plural, one {Imported {count} thread.} other {Imported {count} threads.}}",
+  "686dd0744640be73": "{count, plural, one {{count} thread could not be imported.} other {{count} threads could not be imported.}}",
+  "ce247a620407cec4": "{count, plural, one {Imported {count} thread. Some thread history could not be imported.} other {Imported {count} threads. Some thread history could not be imported.}}",
+  "a0fd24f965eb070b": "Could not import thread history.",
+  "a506c135c2183ac3": "{count, plural, one {{count} folder} other {{count} folders}}",
+  "efc48b9736a534bc": "now",
+  "cd3a2b5e4aa4fc11": "Welcome to Zharf Code",
+  "3cc77f9daa7eeafd": [
+    "Setting up",
+    " ",
+    {
+      "t": "span",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    "."
+  ],
+  "216ab7514aea1d61": "Start without an agent",
+  "501ce2d99da8bfd1": "Set up one agent to start.",
+  "f37f0b828a1ecfcc": "Sign in with your Zharf account to run Claude Code and Codex on Zharf's models.",
+  "f77d000c0710f066": "Turn on",
+  "4ed27bf946e504db": "Set up",
+  "7a26eaacff0607f7": [
+    "Checking ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    "…"
+  ],
+  "41c978af6006ea19": "More agents in the ACP Registry",
+  "2e2db5059c528f47": "Browse",
+  "479c0cfec556167f": [
+    "Looking for projects in your ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " history…"
+  ],
+  "45194b35dc6d858a": [
+    "From your ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    " history"
+  ],
+  "4c75350dec48a172": "Use Zharf Code on your phone",
+  "37c66042ce1906da": "Scan with your phone to get the app.",
+  "ec230a3025ae1151": "Could not check Zharf Connect.",
+  "7b10d40dd15938e5": "Your phone can reach this computer. Sign in to the app with the same account.",
+  "9dded4c2b95bec4c": "Zharf Connect is on for this computer. Sign in to the app with the same account.",
+  "eccbce3c7045752a": "Sign in to Zharf Connect here, then in the app with the same account.",
+  "2eb756ce7da7d95d": "Ready",
+  "fc05a3512bf05489": "Checking…",
+  "cade8b9f59f4b690": [
+    "Run",
+    " ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": {
+        "i": 2,
+        "k": "_gt_value_2",
+        "v": "v"
+      }
+    },
+    " ",
+    "in this terminal."
+  ],
+  "9d9b9624c7bd95df": "Other folders",
+  "9e754b283d53df7e": [
+    "Added to ",
+    {
+      "i": 1,
+      "k": "_gt_value_1",
+      "v": "v"
+    },
+    ". Open a new terminal to use",
+    " ",
+    {
+      "t": "code",
+      "i": 2,
+      "c": "zharf-code"
+    },
+    "."
+  ],
+  "577b9771aeb5f252": [
+    "Use ",
+    {
+      "t": "code",
+      "i": 1,
+      "c": "zharf-code"
+    },
+    " from any terminal. Adds one line to",
+    " ",
+    {
+      "i": 2,
+      "k": "_gt_value_2",
+      "v": "v"
+    },
+    "."
+  ],
+  "f5d986fad54b4670": "Add to PATH",
+  "7f5a37821edc1814": "Allowed",
+  "86a2917f997a6e61": "Allow",
+  "40baaf84b74b6875": "Could not check permissions. We'll try again automatically."
+}
