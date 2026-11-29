@@ -5,6 +5,7 @@
  *   node zharf/i18n/fa.ts status
  *   node zharf/i18n/fa.ts todo <from> <count> [out.json]   untranslated entries in catalog order
  *   node zharf/i18n/fa.ts apply <batch.json>                validate and merge {key: persian}
+ *   node zharf/i18n/fa.ts validate <batch.json>             the same checks, nothing written
  *   node zharf/i18n/fa.ts check                             validate the whole catalog
  *
  * Catalog order follows the source files, so a run of keys is usually one feature.
@@ -172,8 +173,9 @@ if (command === "status") {
   const text = `${JSON.stringify(batch, null, 2)}\n`;
   if (args[2]) NodeFS.writeFileSync(args[2], text);
   else process.stdout.write(text);
-} else if (command === "apply" || command === "check") {
-  const incoming: Catalog = command === "apply" ? readJson(args[0] ?? "") : fa;
+} else if (command === "apply" || command === "validate" || command === "check") {
+  // validate: apply's checks without writing, so several translators can check their own batches.
+  const incoming: Catalog = command === "check" ? fa : readJson(args[0] ?? "");
   let accepted = 0;
   let refused = 0;
   let warned = 0;
