@@ -1,4 +1,5 @@
 import { useAuth } from "@clerk/react";
+import { ZharfLanguageSection } from "../../zharf/ZharfLanguageSection";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   AgentSessionProjectCandidate,
@@ -299,6 +300,7 @@ export function WelcomePage({
               </T>
             </p>
             <div className="mt-10 border-t border-border/60">
+              <ZharfLanguageSection />
               <ZharfAccountSection environmentId={environmentId} label={label} />
               <AgentsSection
                 environmentId={environmentId}
