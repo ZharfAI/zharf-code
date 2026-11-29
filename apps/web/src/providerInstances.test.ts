@@ -4,6 +4,7 @@ import {
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
+  type ServerSettings,
 } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -15,6 +16,7 @@ import {
   isProviderInstancePickerReady,
   providerInstanceEntriesFor,
   resolveDefaultProviderModelSelection,
+  resolveProjectDefaultProviderModelSelection,
   resolveSelectableProviderInstance,
   shouldShowInstanceBadge,
 } from "./providerInstances";
@@ -83,6 +85,60 @@ describe("providerInstanceEntriesFor", () => {
       "codex",
       "claudeAgent",
     ]);
+  });
+});
+
+describe("resolveProjectDefaultProviderModelSelection", () => {
+  const claude = ProviderDriverKind.make("claudeAgent");
+  const codex = ProviderDriverKind.make("codex");
+  // Instances other than the built-in defaults are on only when settings list them.
+  const settings = {
+    providerInstances: {
+      zharfClaude: { driver: claude },
+      zharfCodex: { driver: codex },
+      claudeSwap5: { driver: claude },
+    },
+    projectSettingsOverrides: {},
+  } as unknown as ServerSettings;
+  const zharf = [
+    provider({ provider: claude, instanceId: "zharfClaude", models: [model("opus", false, true)] }),
+    provider({ provider: codex, instanceId: "zharfCodex", models: [model("gpt", false, true)] }),
+  ];
+  const defaultFor = (providers: ReadonlyArray<ServerProvider>) =>
+    resolveProjectDefaultProviderModelSelection(providers, settings, null)?.instanceId;
+
+  it("starts a new thread on the user's own ready login, though the Zharf agents are listed first", () => {
+    expect(
+      defaultFor([
+        ...zharf,
+        provider({ provider: claude, instanceId: "claudeAgent", models: [model("opus")] }),
+        provider({ provider: claude, instanceId: "claudeSwap5", models: [model("opus")] }),
+      ]),
+    ).toBe("claudeAgent");
+  });
+
+  it("takes an own login of another driver before Zharf", () => {
+    expect(
+      defaultFor([
+        ...zharf,
+        provider({ provider: claude, instanceId: "claudeAgent", status: "error" }),
+        provider({ provider: codex, instanceId: "codex", models: [model("gpt")] }),
+      ]),
+    ).toBe("codex");
+  });
+
+  it("starts on Zharf when no own login is ready, even one that only warns", () => {
+    expect(
+      defaultFor([
+        ...zharf,
+        provider({
+          provider: claude,
+          instanceId: "claudeAgent",
+          status: "warning",
+          models: [model("opus")],
+        }),
+      ]),
+    ).toBe("zharfClaude");
   });
 });
 

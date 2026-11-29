@@ -95,6 +95,11 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
   models; the model list is refreshed in the background at each start.
 - Saving the key rebuilds the agents, so the sign-in lives for the server's lifetime and each
   rebuilt agent gets the same one.
+- The Zharf agents lead every agent list, but they are paid per use: a new thread starts on the
+  first ready agent on the user's own login (`defaultProviderDriverKind` in
+  `apps/web/src/providerInstances.ts`) and on a Zharf agent only when none is ready. They share
+  their logo with the user's own Claude Code and Codex, so their badge always says Z, keyed on the
+  instance id since users rename agents.
 - `ZHARF_CODE_PLATFORM_URL` points a development build at another platform;
   `ZHARF_CODE_AGENTS=off` leaves the agents out (the server's tests set it, since upstream's
   tests expect only upstream's agents).
