@@ -1,4 +1,5 @@
 import { getTranslationsSnapshot } from "gt-react";
+import { textDirection } from "../zharf/zharfLocale";
 
 import {
   getClientSettings,
@@ -61,6 +62,7 @@ function activateLocale(locale: string): void {
   snapshot = { locale, formattingLocale, translations: { ...loadedTranslations } };
   setActiveLocale(locale);
   document.documentElement.lang = locale;
+  document.documentElement.dir = textDirection(locale);
   for (const listener of listeners) listener();
 }
 

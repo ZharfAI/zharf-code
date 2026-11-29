@@ -786,7 +786,7 @@ function TimelineRow({
       type="button"
       aria-current={selected}
       className={cn(
-        "group/row relative flex w-full min-w-0 cursor-pointer items-center gap-2.5 pe-2 text-left",
+        "group/row relative flex w-full min-w-0 cursor-pointer items-center gap-2.5 pe-2 text-start",
         sub ? "py-1 ps-1" : "py-1.5",
         enters ? "motion-safe:animate-step-in" : null,
       )}
@@ -850,7 +850,7 @@ function TimelineRow({
           {verb}
         </span>
       ) : null}
-      <span className="relative min-w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+      <span className="relative min-w-12 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
         {duration ?? ""}
       </span>
       {/* Points at the pane beside the timeline; no background moves on its own. */}
@@ -1077,7 +1077,7 @@ function WorkflowTimeline({
                   {gt("{count} running", { count: running })}
                 </span>
               ) : null}
-              <span className="min-w-12 shrink-0 text-right text-xs text-muted-foreground tabular-nums">
+              <span className="min-w-12 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
                 {workflowStepTime(running > 0 ? wholeSeconds(endMs - startMs) : endMs - startMs)}
               </span>
               <span aria-hidden className="hidden w-3 shrink-0 @2xl/feed:block" />

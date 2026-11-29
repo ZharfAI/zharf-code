@@ -13,6 +13,7 @@ const DEFAULT_LOCALE = "en";
 const CATALOGS: Readonly<Record<string, () => Promise<{ readonly default: Catalog }>>> = {
   de: () => import("./translations/de.json", { with: { type: "json" } }),
   es: () => import("./translations/es.json", { with: { type: "json" } }),
+  fa: () => import("./translations/fa.json", { with: { type: "json" } }),
   fr: () => import("./translations/fr.json", { with: { type: "json" } }),
   ja: () => import("./translations/ja.json", { with: { type: "json" } }),
   ko: () => import("./translations/ko.json", { with: { type: "json" } }),

@@ -480,7 +480,7 @@ function WorkflowRunListItem({
         type="button"
         aria-current={current ? "true" : undefined}
         className={cn(
-          "flex w-full cursor-pointer flex-col gap-0.5 rounded-lg px-2 py-1.5 text-left focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:outline-none focus-visible:ring-inset",
+          "flex w-full cursor-pointer flex-col gap-0.5 rounded-lg px-2 py-1.5 text-start focus-visible:ring-2 focus-visible:ring-ring/70 focus-visible:outline-none focus-visible:ring-inset",
           current ? undefined : "hover:bg-accent/50",
         )}
         onClick={() => onSelect(run.runId)}
