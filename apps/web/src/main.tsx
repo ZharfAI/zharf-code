@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 
 import "@fontsource-variable/inter";
 import "@fontsource-variable/vazirmatn";
+import "./zharf/rtl.css";
 import "./index.css";
 
 import { trackKeyboardLayout } from "./keyboardLayout";

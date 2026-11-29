@@ -2,6 +2,8 @@
 // (its output never matches again). Order: addresses and identities, then names, then bare "T3".
 // Identifiers other programs or stored data depend on are kept; zharf/README.md lists them.
 
+import { RTL_RULES } from "./rtl.ts";
+
 export interface Rule {
   readonly id: string;
   readonly find: RegExp;
@@ -65,6 +67,7 @@ function brandAnchor(anchor: string): string {
 }
 
 export const RULES: readonly Rule[] = [
+  ...RTL_RULES,
   // ── Repository and web addresses ─────────────────────────────────────────────────────────
   // Lowercase stays lowercase: code compares repositories case-insensitively by lowercasing them.
   {
