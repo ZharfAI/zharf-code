@@ -7,7 +7,7 @@ import * as ZharfReleases from "./ZharfReleases.ts";
 
 const BASE = "http://platform.test/code/releases";
 
-/** A release index for 0.1.12-zharf.1, and its checksums; everything else is missing. */
+/** A release index for 1.0.0, and its checksums; everything else is missing. */
 const platform = (requests: Array<string>) =>
   HttpClient.make((request) =>
     Effect.sync(() => {
@@ -15,9 +15,9 @@ const platform = (requests: Array<string>) =>
       const reply = (status: number, body = "") =>
         HttpClientResponse.fromWeb(request, new Response(body, { status }));
       if (request.url === `${BASE}/manifest.json`) {
-        return reply(200, JSON.stringify({ version: "0.1.12-zharf.1", files: {} }));
+        return reply(200, JSON.stringify({ version: "1.0.0", files: {} }));
       }
-      if (request.url === `${BASE}/v0.1.12-zharf.1/SHA256SUMS`) return reply(200, "abc  file\n");
+      if (request.url === `${BASE}/v1.0.0/SHA256SUMS`) return reply(200, "abc  file\n");
       return reply(404);
     }),
   );
@@ -32,15 +32,15 @@ describe("ZharfReleases", () => {
   it.effect("reads the latest release from the platform's index, never npm", () =>
     Effect.gen(function* () {
       const requests: Array<string> = [];
-      expect(yield* lookup("latest", requests)).toEqual({ version: "0.1.12-zharf.1" });
+      expect(yield* lookup("latest", requests)).toEqual({ version: "1.0.0" });
       expect(requests).toEqual([`${BASE}/manifest.json`]);
     }),
   );
 
   it.effect("finds an exact version by its published checksums", () =>
     Effect.gen(function* () {
-      expect(yield* lookup("0.1.12-zharf.1")).toEqual({ version: "0.1.12-zharf.1" });
-      expect(yield* lookup("0.1.12-zharf.9")).toBeNull();
+      expect(yield* lookup("1.0.0")).toEqual({ version: "1.0.0" });
+      expect(yield* lookup("1.0.9")).toBeNull();
     }),
   );
 

@@ -6,8 +6,9 @@ on:
       - "v*.*.*"
       - "!v*-nightly.*"
       - "!v*-preview.*"
-      # Zharf Code releases run zharf-release.yml.
-      - "!v*-zharf.*"
+      # Zharf Code tags every release v1.0.0 and up, and zharf-release.yml builds them; T3 Code's
+      # tags are never pushed here. So no tag runs this workflow.
+      - "!v*"
   schedule:
     # Avoid minute zero, when GitHub scheduled jobs are busiest.
     - cron: "8,38 * * * *"
