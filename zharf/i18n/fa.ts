@@ -57,7 +57,10 @@ function icuShape(message: string): string {
   const walk = (nodes: ReadonlyArray<IcuNode>, path: string) => {
     for (const node of nodes) {
       if (node.type === icu.TYPE.literal || node.type === icu.TYPE.pound) continue;
-      if (node.value !== undefined) out.push(`${path}${node.value}:${node.type}`);
+      // {n} and {n, number} carry the same value; Persian writes numbers as {n, number} so they
+      // get Persian digits.
+      const type = node.type === icu.TYPE.number ? icu.TYPE.argument : node.type;
+      if (node.value !== undefined) out.push(`${path}${node.value}:${type}`);
       if (node.options) {
         for (const [option, branch] of Object.entries(node.options)) {
           out.push(`${path}${node.value}#${option}`);

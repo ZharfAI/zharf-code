@@ -97,7 +97,7 @@ that uses it.
 | attachment / theme / preferences | پیوست / تم / ترجیحات | |
 | operating system | سیستم‌عامل | |
 | upload / load | آپلود / بارگذاری | «بارگذاری» alone was read as both |
-| media (attached) | فایل / عکس و ویدئو | «رسانه» reads as news media |
+| media (attached) | فایل | «رسانه» reads as news media; an image alone is «تصویر» |
 | trust (a link, a host) | اعتماد | not «اطمینان» |
 | turn | نوبت | for a counted exchange; "stop the current turn" = «توقف کار فعلی ایجنت» |
 | settle / settled / un-settle / auto-settle | تمام کردن گفت‌وگو / تمام‌شده / فعال کردن دوباره‌ی گفت‌وگو / تمام کردن خودکار | not «اتمام» (bookish); sidebar group «تمام‌شده‌ها» |
