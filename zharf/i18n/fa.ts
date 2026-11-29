@@ -136,6 +136,9 @@ const GLOSSARY_SLIPS: ReadonlyArray<[RegExp, string]> = [
   [/نگهدارنده/, "مسئول ریپو"],
   [/پشته/, "استک"],
   [/متصل/, "وصل"],
+  [/اعتبارنامه/, "کلید"],
+  [/اتمام/, "تمام کردن"],
+  [/رسانه/, "فایل یا عکس"],
 ];
 
 function problems(key: string, en: Entry, fa: unknown, sameKeys: Set<string>): {
