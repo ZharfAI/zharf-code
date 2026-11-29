@@ -23,6 +23,18 @@
   scale: -1 1;
 }
 
+/* A collapsed disclosure drawn as a down chevron turned to point right points left here. */
+:root[dir="rtl"] .lucide-chevron-down.-rotate-90 {
+  rotate: 90deg;
+}
+
+/* Monospace runs are code, paths, hashes and counts («+1,375 −667»): left to right, isolated,
+   so signs and order stay as in English. */
+:root[dir="rtl"] .font-mono {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 /* Code, terminals, diffs, paths and the editor read left to right in every language. */
 :root[dir="rtl"] :is(pre, code, kbd, samp, .xterm, .cm-editor, .monaco-editor, [data-diffs]) {
   direction: ltr;
