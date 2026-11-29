@@ -96,6 +96,29 @@ that uses it.
 | delegate, assign / interrupt | واگذار کردن / قطع کردن | |
 | attachment / theme / preferences | پیوست / تم / ترجیحات | |
 | operating system | سیستم‌عامل | |
+| settle / settled / un-settle / auto-settle | اتمام گفت‌وگو / تمام‌شده / فعال کردن دوباره‌ی گفت‌وگو / اتمام خودکار | sidebar group «تمام‌شده‌ها» |
+| snooze / snoozed / wake | تعویق / به تعویق افتاده / پایان تعویق | |
+| inbox | صندوق ورودی | |
+| ref (git) | ref | in Latin; plural «ref‌ها» |
+| remote (git) / remote branch | ریموت / برنچ ریموت | "origin" stays Latin; a remote machine is سیستم راه دور |
+| tracked / untracked / ignored files | ردیابی‌شده / ردیابی‌نشده / نادیده‌گرفته‌شده | uncommitted = کامیت‌نشده |
+| git stash / stashed prompts | استش / پرامپت‌های کنارگذاشته | two different features |
+| patch / backend / relay | پچ / بک‌اند / رله | |
+| project action / Actions (palette group) | اکشن / عملیات | Settings section for project actions = «اکشن‌ها» |
+| update track / relaunch / About | کانال به‌روزرسانی / اجرای دوباره / درباره | release notes = یادداشت‌های انتشار |
+| undo / Done (button) / Dismiss / Try again (button) | واگرد / تمام / بستن / تلاش دوباره | "Done" as a status = انجام شد |
+| Back (leave a step) / Back (browser) / Forward (browser) | بازگشت / عقب / جلو | port forwarding = فوروارد |
+| expand / collapse / Toggle X | باز کردن / جمع کردن / باز و بسته کردن X | |
+| keybinding / shortcut | میان‌بر صفحه‌کلید / میان‌بر | |
+| editor / integrated browser | ویرایشگر / مرورگر داخلی | |
+| Fast / Standard / Ultrafast (speed) / Effort | سریع / عادی / فوق‌سریع / سطح استدلال | |
+| parent thread / child thread | گفت‌وگوی اصلی / گفت‌وگوی فرعی | |
+| guest / guest link / favorites | مهمان / لینک مهمان / علاقه‌مندی‌ها | |
+| template / tool call / rate limit | قالب / فراخوانی ابزار / سقف تعداد درخواست | |
+| sign-in code / one-time pairing token | کد ورود / توکن اتصال یک‌بارمصرف | |
+| voice input / transcription | ورودی صوتی / تبدیل صدا به متن | |
+| Settings labels quoted elsewhere | «محیط‌ها» (Environments)، «صدا» (Voice)، «ساخت لینک» (Create link)، «کلاینت‌های مجاز» (Authorized clients)، «انتشار ریپو» (Publish repository)، «خانه» (Home) | |
+| "Provider" meaning GitHub/GitLab | میزبان | agent runtimes stay ارائه‌دهنده |
 
 Inline confirmations are short questions: «مرج شود؟»، «بسته شود؟».
 
