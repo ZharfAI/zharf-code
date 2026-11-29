@@ -11,11 +11,12 @@ name: Zharf Code release
 on:
   push:
     tags:
-      - "v*-zharf.*"
+      # Zharf Code's own versions start at 1.0.0; T3 Code's are 0.x and are never pushed here.
+      - "v[1-9]*.*.*"
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to build, such as 0.1.12-zharf.1. Builds tag v<version> if it exists, else this branch."
+        description: "Version to build, such as 1.0.0. Builds tag v<version> if it exists, else this branch."
         required: true
         type: string
 
@@ -56,9 +57,10 @@ jobs:
             raw="$GITHUB_REF_NAME"
           fi
           version="${raw#v}"
-          # The same form deploy/publish-code-release.sh accepts.
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-zharf\.[0-9]+$ ]]; then
-            echo "::error::Not a Zharf Code version: '$raw' (expected 0.1.12-zharf.1 or v0.1.12-zharf.1)."
+          # The same form deploy/publish-code-release.sh accepts: Zharf Code's own number, 1.0.0 and
+          # up. A 0.x tag is T3 Code's.
+          if [[ ! "$version" =~ ^[1-9][0-9]*\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Not a Zharf Code version: '$raw' (expected 1.0.0 or v1.0.0; 0.x versions are T3 Code's)."
             exit 1
           fi
           tag="v$version"
@@ -71,15 +73,22 @@ jobs:
               echo "::notice::$tag exists; building its commit $ref."
             fi
           fi
+          # The T3 Code release this commit is built on, for the release notes.
+          upstream="$(gh api -H "Accept: application/vnd.github.raw+json" \
+            "repos/$GITHUB_REPOSITORY/contents/zharf/upstream-version?ref=$ref" | tr -d '[:space:]')"
+          if [[ ! "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::zharf/upstream-version at $ref does not name a T3 Code version: '$upstream'."
+            exit 1
+          fi
           {
             echo "version=$version"
             echo "tag=$tag"
             echo "ref=$ref"
-            echo "upstream_version=${version%%-zharf.*}"
+            echo "upstream_version=$upstream"
             # The generic electron-updater feed baked into every desktop build.
             echo "update_url=https://platform.zharf.ai/code/releases"
           } >> "$GITHUB_OUTPUT"
-          echo "Zharf Code $version from $ref"
+          echo "Zharf Code $version (T3 Code $upstream) from $ref"
 
   # The platform-independent JS (server bundle, web client, Electron main), built once and handed
   # to every platform job as `js-bundle`, like release.yml's build_bundle. Zharf Connect is not
@@ -481,20 +490,20 @@ jobs:
           files=(release-assets/*)
           if draft="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; then
             if [[ "$draft" != "true" ]]; then
-              echo "::error::$TAG is already published; this run would replace its files. Delete it or release a new -zharf.N."
+              echo "::error::$TAG is already published; this run would replace its files. Delete it or release a new version."
               exit 1
             fi
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             cat > release-notes.md <<EOF
-          Zharf Code ${VERSION}, built on T3 Code v${UPSTREAM_VERSION}, from \`${REF}\`.
+          Zharf Code ${VERSION}, built on T3 Code ${UPSTREAM_VERSION}, from \`${REF}\`.
 
           Download and update from https://platform.zharf.ai/code. The Windows builds are not code-signed yet.
           EOF
             gh release create "$TAG" "${files[@]}" \
               --draft --prerelease --latest=false \
               --target "$REF" \
-              --title "Zharf Code ${TAG}" \
+              --title "Zharf Code ${VERSION}" \
               --notes-file release-notes.md
           fi
           echo "Draft release: $(gh release view "$TAG" --json url --jq .url)"

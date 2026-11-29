@@ -557,37 +557,41 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
-  it.effect("names the latest channel in a Zharf Code feed, whatever the version's suffix", () =>
-    Effect.gen(function* () {
-      const release = yield* createBuildConfig(
-        "mac",
-        "dmg",
-        "0.1.12-zharf.1",
-        false,
-        false,
-        undefined,
-        undefined,
-      );
+  it.effect(
+    "names the latest channel in a Zharf Code feed, for 1.0.0 and the old -zharf.N form",
+    () =>
+      Effect.gen(function* () {
+        for (const version of ["1.0.0", "0.1.13-zharf.2"]) {
+          const release = yield* createBuildConfig(
+            "mac",
+            "dmg",
+            version,
+            false,
+            false,
+            undefined,
+            undefined,
+          );
 
-      assert.deepStrictEqual(release.publish, [
-        {
-          provider: "generic",
-          url: "https://platform.zharf.ai/code/releases",
-          channel: "latest",
-        },
-      ]);
-    }).pipe(
-      Effect.provide(
-        ConfigProvider.layer(
-          ConfigProvider.fromEnv({
-            env: {
-              T3CODE_DESKTOP_UPDATE_URL: "https://platform.zharf.ai/code/releases",
-              GITHUB_REPOSITORY: "zharfai/zharf-code",
+          assert.deepStrictEqual(release.publish, [
+            {
+              provider: "generic",
+              url: "https://platform.zharf.ai/code/releases",
+              channel: "latest",
             },
-          }),
+          ]);
+        }
+      }).pipe(
+        Effect.provide(
+          ConfigProvider.layer(
+            ConfigProvider.fromEnv({
+              env: {
+                T3CODE_DESKTOP_UPDATE_URL: "https://platform.zharf.ai/code/releases",
+                GITHUB_REPOSITORY: "zharfai/zharf-code",
+              },
+            }),
+          ),
         ),
       ),
-    ),
   );
 
   it.effect("names the Electron window class in the Linux desktop entry", () =>
@@ -686,18 +690,10 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
 
   it.effect("signs a macOS build with entitlements but no provisioning profile", () =>
     Effect.gen(function* () {
-      const config = yield* createBuildConfig(
-        "mac",
-        "dmg",
-        "0.1.12-zharf.2",
-        true,
-        false,
-        undefined,
-        {
-          entitlementsPath: "/stage/entitlements.mac.plist",
-          provisioningProfilePath: undefined,
-        },
-      );
+      const config = yield* createBuildConfig("mac", "dmg", "1.0.0", true, false, undefined, {
+        entitlementsPath: "/stage/entitlements.mac.plist",
+        provisioningProfilePath: undefined,
+      });
       const mac = config.mac as Record<string, unknown>;
       assert.equal(mac.entitlements, "/stage/entitlements.mac.plist");
       assert.notProperty(mac, "provisioningProfile");

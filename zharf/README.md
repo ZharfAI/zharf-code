@@ -11,11 +11,18 @@ conflicts.
   so the history stays connected to T3 Code's.
 - **`main`**: `upstream-rebranded` plus the fork's own commits (the Zharf sign-in and agents,
   update and download addresses, release workflows, analytics off). Releases are cut from here.
-- **Versions** are the upstream version they are built on plus `-zharf.N`: `0.1.12-zharf.1`,
-  tagged `v0.1.12-zharf.1`. Feature checks that compare versions keep meaning what upstream
-  meant, and the desktop updater accepts the prerelease suffix.
-- **Never push upstream's tags to origin.** Zharf Code's release workflow runs on `v*-zharf.*`
-  tags; `sync-upstream.sh` fetches the one tag it needs without the others.
+- **Versions** are Zharf Code's own, from `1.0.0`: a fix bumps the patch (`1.0.1`), and features
+  or a new T3 Code base bump the minor (`1.1.0`). Tags are `v1.0.0`. `zharf/upstream-version`
+  names the T3 Code release `main` is built on (set it when merging a sync); the release notes
+  quote it. Releases up to 2026-11-29 were numbered `<upstream>-zharf.N` (last: `0.1.13-zharf.2`);
+  `1.0.0` sorts above them, so installed copies update to it.
+- **Version checks.** Upstream code compares the app's and server's versions with thresholds in
+  T3 Code's numbering (`compareExactServiceVersions(version, "0.1.0")`, for example). Every such
+  threshold today is below our base, so `1.x` passes them as `0.1.13` did. When a sync brings a
+  threshold above the base (say `>= 0.1.20`), a Zharf build on an older base would pass it too:
+  check new version literals when merging a sync.
+- **Never push upstream's tags to origin.** Zharf Code's release workflow runs on `v1.0.0`-and-up
+  tags (0.x tags are T3 Code's); `sync-upstream.sh` fetches the one tag it needs without the others.
 
 To take a new upstream release, from `main` with a clean work tree:
 

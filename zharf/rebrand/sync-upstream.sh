@@ -67,4 +67,5 @@ not affiliated with, endorsed by, or maintained by T3 Tools, Inc.")"
 git branch -f "$branch" "$commit"
 
 echo "${branch} is now ${commit:0:10} (${tag})."
-echo "Next: git merge ${branch}, then pnpm install (the lockfile may have changed)."
+echo "Next: git merge ${branch}, then pnpm install (the lockfile may have changed),"
+echo "and set zharf/upstream-version to ${tag#v} in the merge commit."
