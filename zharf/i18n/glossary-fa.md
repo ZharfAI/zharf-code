@@ -130,6 +130,17 @@ that uses it.
 | child task / delegated task / goal / token budget | تسک فرعی / تسک واگذارشده / هدف / سقف توکن | |
 | simulator / snapshot / hover / drag | شبیه‌ساز / اسنپ‌شات / هاور / کشیدن و رها کردن | browser dialog = دیالوگ |
 | durations and sizes | «{count} ثانیه / دقیقه / ساعت / روز»، «مگابایت / کیلوبایت» | quantities in sentences take Persian digits; HTTP codes and versions stay Latin |
+| issue tracker / tracker | ایشو ترکر / ایشو ترکرها | never «ترکر» alone |
+| assignee / assigned to me | واگذارشده به / واگذارشده به من | change assignees = تغییر واگذاری |
+| mention / mentioning me | منشن / مرا منشن کرده‌اند | |
+| sheet / spreadsheet / cell | شیت / فایل صفحه‌گسترده / سلول | |
+| notebook (Jupyter) / slide / chapter | نوت‌بوک / اسلاید / فصل | |
+| file viewer / decode / parse / render | نمایشگر فایل / دیکود / پارس / رندر | |
+| index / markup / metadata / font | ایندکس / مارک‌آپ / متادیتا / فونت | |
+| Show source (Markdown, HTML) / Show source (CSV) | نمایش کد … / نمایش متن خام | |
+| owner (of a shared thread) | صاحب گفت‌وگو | |
+| word wrap / fit width | شکستن خط‌ها / متناسب با عرض | |
+| archive (a file) | فایل فشرده | threads use بایگانی |
 
 Inline confirmations are short questions: «مرج شود؟»، «بسته شود؟».
 
