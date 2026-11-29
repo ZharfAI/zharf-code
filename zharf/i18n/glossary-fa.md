@@ -74,7 +74,7 @@ that uses it.
 | command palette | پالت دستورها | |
 | URL / paste / refresh | آدرس / جای‌گذاری / تازه‌سازی | update stays به‌روزرسانی |
 | tab / client / desktop app | تب / کلاینت / نسخه‌ی دسکتاپ | |
-| clipboard / media / character | کلیپ‌بورد / رسانه / کاراکتر | |
+| clipboard / character | کلیپ‌بورد / کاراکتر | media: see the row below |
 | screenshot / recording / annotation | اسکرین‌شات / ضبط / یادداشت | |
 | cache / cookies | کش / کوکی‌ها | Hard reload = بارگذاری دوباره بدون کش |
 | timeline / activity / reference (#123) | خط زمانی / فعالیت / شناسه | |
