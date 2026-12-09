@@ -872,6 +872,13 @@ export const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "zharf-remote-control",
+    title: msg("Remote control"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [msg("phone mobile console zharf platform remote control drive away")],
+  },
+  {
     id: "keep-awake-while-agents-work",
     title: msg("Keep awake while agents work"),
     to: "/settings/maintenance",
