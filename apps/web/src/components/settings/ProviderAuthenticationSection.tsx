@@ -57,7 +57,6 @@ export function ProviderAuthenticationSection({
     (zharf ? zharfAuthMethodName(method.id, messages) : undefined) ?? method.name;
   const target = { environmentId, input: { instanceId } };
   const query = useEnvironmentQuery(serverEnvironment.providerAuthState(target), messages);
-  const selectedMethod = query.data?.methods?.find((method) => method.id === methodId);
   const commands = { reportFailure: false, reportDefect: false };
   const start = useAtomCommand(serverEnvironment.startProviderAuth, commands);
   const respond = useAtomCommand(serverEnvironment.respondProviderAuth, commands);
@@ -65,6 +64,8 @@ export function ProviderAuthenticationSection({
   const cancel = useAtomCommand(serverEnvironment.cancelProviderAuth, commands);
   const logout = useAtomCommand(serverEnvironment.logoutProviderAuth, commands);
   const [methodId, setMethodId] = useState("");
+  // Read only after `methodId` exists: reading it above its useState was a TDZ crash in 1.2.0.
+  const selectedMethod = query.data?.methods?.find((method) => method.id === methodId);
   const [draft, setDraft] = useState({ id: "", values: {} as Record<string, string> });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
