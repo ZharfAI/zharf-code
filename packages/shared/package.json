@@ -443,6 +443,10 @@
       "types": "./src/usageLimits.ts",
       "import": "./src/usageLimits.ts"
     },
+    "./zharfPlan": {
+      "types": "./src/zharfPlan.ts",
+      "import": "./src/zharfPlan.ts"
+    },
     "./desktopAppControl": {
       "types": "./src/desktopAppControl.ts",
       "import": "./src/desktopAppControl.ts"

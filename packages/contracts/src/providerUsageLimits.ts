@@ -43,10 +43,25 @@ export const ServerProviderResetCredits = Schema.Struct({
 });
 export type ServerProviderResetCredits = typeof ServerProviderResetCredits.Type;
 
+/** Prepaid credit beside the windows, such as Zharf's wallet, which may pay once they run out. */
+export const ServerProviderUsageWallet = Schema.Struct({
+  /** A decimal amount in `unit`, as the provider states it. */
+  available: TrimmedNonEmptyString,
+  unit: TrimmedNonEmptyString,
+  /** The plan that pays before the wallet; absent when the wallet pays for everything. */
+  plan: Schema.optional(TrimmedNonEmptyString),
+  /** Whether the wallet pays what the plan no longer covers; absent where there is no such choice. */
+  paysAfterLimits: Schema.optional(Schema.Boolean),
+  /** The credential is an API key, which only the wallet pays for. */
+  apiKey: Schema.optional(Schema.Boolean),
+});
+export type ServerProviderUsageWallet = typeof ServerProviderUsageWallet.Type;
+
 /** Clear bars for unavailable accounts; retain last good bars after a failed probe. */
 export const ServerProviderUsageLimits = Schema.Struct({
   checkedAt: IsoDateTime,
   windows: ForwardCompatibleArray(ServerProviderUsageWindow),
+  wallet: Schema.optional(ServerProviderUsageWallet),
   /** A $0 monthly spend cap has no percentage, so it cannot be a window. */
   zeroSpendCap: Schema.optional(Schema.Boolean),
   credentialFingerprint: Schema.optional(TrimmedNonEmptyString),

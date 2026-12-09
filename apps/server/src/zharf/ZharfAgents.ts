@@ -65,6 +65,9 @@ export const ZHARF_AGENTS: ReadonlyArray<ZharfAgent> = [
         `-c model_providers.zharf.base_url=${toml(`${platform}/v1`)}`,
         `-c model_providers.zharf.env_key=${toml("ZHARF_API_KEY")}`,
         `-c model_providers.zharf.wire_api=${toml("responses")}`,
+        // Codex retries a refused call five times whatever the platform says; a plan that cannot
+        // pay is told once. Dropped connections keep Codex's own request retries.
+        "-c model_providers.zharf.stream_max_retries=1",
       ].join(" "),
     }),
   },

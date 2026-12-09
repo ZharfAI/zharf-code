@@ -11,6 +11,7 @@ import { Button } from "../ui/button";
 import { providerClients } from "../settings/providerDriverMeta";
 import { RedactedSensitiveText } from "../settings/RedactedSensitiveText";
 import { LimitWindows, ResetCredits } from "../usage/UsageLimits";
+import { ZharfWalletDetails } from "../../zharf/ZharfPlan";
 import { ComposerBanner } from "./ComposerBanner";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
 
@@ -144,6 +145,8 @@ function UsageLimitsBannerBody({
             (account.instanceId ? { instanceId: account.instanceId } : undefined);
           const notice = limitsNotice(account.limits, messages);
           const externalUsage = account.limits.externalUsage;
+          // A Zharf agent's wallet says in the reader's language what its notice says in English.
+          const wallet = account.instanceId ? account.limits.wallet : undefined;
           return (
             <div key={account.id} className="flex min-w-0 flex-col gap-1">
               {report.accounts.length > 1 ? (
@@ -151,9 +154,9 @@ function UsageLimitsBannerBody({
                   <AccountSummary account={account} />
                 </span>
               ) : null}
-              {notice ? (
+              {notice && !wallet ? (
                 <span className="text-xs text-muted-foreground">{notice}</span>
-              ) : (
+              ) : notice ? null : (
                 <LimitWindows
                   compact
                   driver={account.driver}
@@ -162,6 +165,14 @@ function UsageLimitsBannerBody({
                   now={now}
                 />
               )}
+              {wallet && account.instanceId ? (
+                <ZharfWalletDetails
+                  environmentId={environmentId}
+                  instanceId={account.instanceId}
+                  limits={account.limits}
+                  wallet={wallet}
+                />
+              ) : null}
               {externalUsage ? (
                 <Button
                   size="sm"

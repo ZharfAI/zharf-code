@@ -9,6 +9,8 @@ import {
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { isZharfRefusalCode } from "@t3tools/shared/zharfPlan";
+import { isZharfAgent } from "../zharf/zharfAgents";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
@@ -2754,10 +2756,20 @@ export default function ChatView(props: ChatViewProps) {
     );
     return item ? [item] : [];
   });
+  // A Zharf agent's plan or wallet refused the run: its card reads and changes the agent's wallet.
+  const limitRecoveryZharf = (() => {
+    if (!isZharfRefusalCode(serverRuntime?.lastErrorCode)) return null;
+    const instanceId =
+      activeThreadShell?.runtime?.providerInstanceId ??
+      activeThreadShell?.modelSelection.instanceId;
+    const provider = providerStatuses.find((entry) => entry.instanceId === instanceId);
+    return provider && isZharfAgent(provider) ? { environmentId, provider } : null;
+  })();
   const limitRecoveryBanner = useUsageLimitRecoveryBannerItem(
     limitRecoveryRun !== null && activeThreadShell !== null
       ? {
           runId: limitRecoveryRun.runId,
+          zharf: limitRecoveryZharf,
           errorCode: serverRuntime?.lastErrorCode ?? null,
           resetAt: serverRuntime?.usageLimitResetAt ?? null,
           stoppedAt: limitRecoveryRun.completedAt ?? activeThreadShell.updatedAt,

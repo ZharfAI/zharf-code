@@ -28,6 +28,8 @@ import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../
 import { SettingsRow } from "./settingsLayout";
 import { RedactedSensitiveText } from "./RedactedSensitiveText";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+import { isZharfAgent } from "../../zharf/zharfAgents";
+import { zharfAuthFieldLabel, zharfAuthMethodName } from "../../zharf/zharfPlanCopy";
 
 const ProviderAuthTerminal = lazy(() => import("./ProviderAuthTerminal"));
 
@@ -48,8 +50,14 @@ export function ProviderAuthenticationSection({
   readonly openBrowserOnStart?: boolean;
 }) {
   const gt = useGT();
+  const messages = useMessages();
+  // The Zharf agents name their two ways to pay in the reader's language (zharf/zharfPlanCopy).
+  const zharf = isZharfAgent(provider);
+  const methodName = (method: { readonly id: string; readonly name: string }) =>
+    (zharf ? zharfAuthMethodName(method.id, messages) : undefined) ?? method.name;
   const target = { environmentId, input: { instanceId } };
-  const query = useEnvironmentQuery(serverEnvironment.providerAuthState(target), useMessages());
+  const query = useEnvironmentQuery(serverEnvironment.providerAuthState(target), messages);
+  const selectedMethod = query.data?.methods?.find((method) => method.id === methodId);
   const commands = { reportFailure: false, reportDefect: false };
   const start = useAtomCommand(serverEnvironment.startProviderAuth, commands);
   const respond = useAtomCommand(serverEnvironment.respondProviderAuth, commands);
@@ -94,7 +102,11 @@ export function ProviderAuthenticationSection({
         : interaction?.type === "terminal"
           ? gt("Complete sign-in in the terminal below.")
           : interaction?.type === "credentials"
-            ? gt("Enter your credentials below.")
+            ? zharf
+              ? gt(
+                  "Paste a key made at platform.zharf.ai/keys. It is always paid from your wallet.",
+                )
+              : gt("Enter your credentials below.")
             : gt("Finish signing in in your browser.")
     : signedIn
       ? gt("Signed in.")
@@ -258,17 +270,23 @@ export function ProviderAuthenticationSection({
             >
               <SelectTrigger size="sm" aria-label={gt("Sign-in method")} className="w-44">
                 <SelectValue>
-                  {auth?.methods?.find((method) => method.id === methodId)?.name ??
-                    gt("Provider default")}
+                  {selectedMethod
+                    ? methodName(selectedMethod)
+                    : zharf && auth?.methods?.[0]
+                      ? methodName(auth.methods[0])
+                      : gt("Provider default")}
                 </SelectValue>
               </SelectTrigger>
               <SelectPopup>
-                <SelectItem value="">
-                  <T>Provider default</T>
-                </SelectItem>
+                {/* A Zharf agent's default is its first method, the Zharf account. */}
+                {zharf ? null : (
+                  <SelectItem value="">
+                    <T>Provider default</T>
+                  </SelectItem>
+                )}
                 {auth?.methods?.map((method) => (
                   <SelectItem key={method.id} value={method.id}>
-                    {method.name}
+                    {methodName(method)}
                   </SelectItem>
                 ))}
               </SelectPopup>
@@ -352,7 +370,8 @@ export function ProviderAuthenticationSection({
                 variant="outline"
                 disabled={disabled || !provider.enabled || !provider.installed || !auth}
                 onClick={() => {
-                  if (openBrowserOnStart) {
+                  // A method that asks for credentials here opens no page.
+                  if (openBrowserOnStart && selectedMethod?.type !== "credentials") {
                     const tab = window.desktopBridge ? null : window.open("", "_blank");
                     if (tab) tab.opener = null;
                     autoOpen.current = { tab, previousFlowId: flowId, flowId: null };
@@ -499,7 +518,7 @@ export function ProviderAuthenticationSection({
             >
               {interaction.fields.map((field) => (
                 <label key={field.name} className="grid gap-1">
-                  {field.label}
+                  {(zharf ? zharfAuthFieldLabel(field.name, messages) : undefined) ?? field.label}
                   <Input
                     size="sm"
                     type={field.secret ? "password" : "text"}

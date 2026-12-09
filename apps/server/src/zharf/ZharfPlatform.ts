@@ -188,13 +188,51 @@ export const codingModels = Effect.fn("ZharfPlatform.codingModels")(function* (b
   return body.data.filter(isCodingModel);
 });
 
+/**
+ * The live plan as a key sees it. Kinds and tiers are plain strings, so a new one the platform
+ * adds never fails the whole read, which also tells the app whether the key still works.
+ */
+const Plan = Schema.Struct({
+  id: Schema.String,
+  /** The plan's name, in Persian (پلاس). */
+  name: Schema.String,
+  /** paid, student, trial or grant. */
+  kind: Schema.String,
+  /** Whether this key's calls spend the plan: false for a key made by hand. */
+  covers_key: Schema.Boolean,
+  /** The model tiers it pays for; GET /api/plans names each model's tier. */
+  tiers: Schema.Array(Schema.String),
+  allowance: Schema.String,
+  spent: Schema.String,
+  left: Schema.String,
+  starts_at: Schema.String,
+  ends_at: Schema.String,
+  /** A trial's day, in Tehran; null on a paid plan. */
+  today: Schema.optional(
+    Schema.NullOr(
+      Schema.Struct({ limit: Schema.String, spent: Schema.String, left: Schema.String }),
+    ),
+  ),
+});
+export type ZharfPlan = typeof Plan.Type;
+
+/** An older platform sends neither `plan` nor `wallet_after_plan` nor `key.client`. */
 const Balance = Schema.Struct({
   currency: Schema.String,
   /** What the key can spend now, as a decimal string of ZHARF. */
   available: Schema.String,
   /** The account's whole balance; null for a key with a spending limit. */
   balance: Schema.NullOr(Schema.String),
-  key: Schema.Struct({ spent: Schema.String, spend_limit: Schema.NullOr(Schema.String) }),
+  key: Schema.Struct({
+    spent: Schema.String,
+    spend_limit: Schema.NullOr(Schema.String),
+    /** The program a sign-in made the key for (`zharf-code`, `cli`); null for one made by hand. */
+    client: Schema.optional(Schema.NullOr(Schema.String)),
+  }),
+  /** Null without a live plan, and for a key with a spending limit. */
+  plan: Schema.optional(Schema.NullOr(Plan)),
+  /** «ادامه با کیف پول»: the wallet pays what the plan cannot. Null for a key with a limit. */
+  wallet_after_plan: Schema.optional(Schema.NullOr(Schema.Boolean)),
 });
 export type ZharfBalance = typeof Balance.Type;
 
@@ -212,4 +250,48 @@ export const balance = Effect.fn("ZharfPlatform.balance")(function* (baseUrl: st
       (cause) => new ZharfPlatformError({ detail: "Could not read the Zharf balance.", cause }),
     ),
   );
+});
+
+/**
+ * Turns «ادامه با کیف پول» on or off (PUT /v1/plan/tools). Only a key a sign-in made may: the
+ * platform refuses one made by hand (403 not_tool_key) in words fit to show.
+ */
+export const setWalletAfterPlan = Effect.fn("ZharfPlatform.setWalletAfterPlan")(function* (
+  baseUrl: string,
+  key: string,
+  on: boolean,
+) {
+  // Sending the same switch twice after a lost reply leaves it as asked.
+  const response = yield* send(
+    HttpClientRequest.put(`${baseUrl}/v1/plan/tools`).pipe(
+      HttpClientRequest.bearerToken(key),
+      HttpClientRequest.bodyJsonUnsafe({ wallet_after_plan: on }),
+    ),
+    "20 seconds",
+  );
+  if (response.status < 200 || response.status >= 300) {
+    return yield* new ZharfPlatformError({
+      detail: yield* failureDetail(
+        response,
+        `The platform did not change the setting (${response.status}).`,
+      ),
+    });
+  }
+});
+
+const PlanModels = Schema.Struct({
+  on: Schema.Boolean,
+  models: Schema.optional(Schema.Record(Schema.String, Schema.String)),
+});
+
+/** Each model's plan tier (GET /api/plans, public); a model left out is on no plan. */
+export const planModels = Effect.fn("ZharfPlatform.planModels")(function* (baseUrl: string) {
+  const response = yield* send(HttpClientRequest.get(`${baseUrl}/api/plans`), "20 seconds");
+  const body = yield* HttpClientResponse.filterStatusOk(response).pipe(
+    Effect.flatMap(HttpClientResponse.schemaBodyJson(PlanModels)),
+    Effect.mapError(
+      (cause) => new ZharfPlatformError({ detail: "Could not read the Zharf plans.", cause }),
+    ),
+  );
+  return body.models ?? {};
 });

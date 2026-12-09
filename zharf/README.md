@@ -75,7 +75,10 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
   api.anthropic.com, which is blocked from Iran.
 - **Codex** (`codex`, `setupMode: "existing"`, its own `homePath`): `ZHARF_API_KEY=<key>` and
   launch arguments `-c model_provider="zharf" -c model_providers.zharf.{name,base_url,env_key,
-  wire_api="responses"}`. A turn then contacts only platform.zharf.ai.
+  wire_api="responses"}`. A turn then contacts only platform.zharf.ai. Also
+  `stream_max_retries=1`: Codex ignores `x-should-retry: false` and would retry a refusal five
+  times (checked with codex-cli 0.174 on 2026-12-09: one retry, then the turn fails).
+  `request_max_retries` keeps Codex's default, for dropped connections.
 - **Models**: neither agent lists the platform's models by itself (Claude Code's gateway
   discovery did not, Codex lists its own catalogue), and the app refuses a model the instance
   does not advertise. So the platform's coding models (text out, tool calls) are written into
@@ -90,9 +93,12 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
   add it back from the Zharf card in Add provider, which saves only its id, driver and name: the
   server seeds again on every settings change, so the agent is pointed at the platform as it is
   saved.
-- Their sign-in is the platform's device flow (`client: "zharf-code"`). The key is saved as a
-  secret variable in both agents (secret store, not `settings.json`), with the platform's coding
-  models; the model list is refreshed in the background at each start.
+- Two ways to sign in, as in Claude Code: a **Zharf account** (the platform's device flow,
+  `client: "zharf-code"`), whose key spends the account's plan first, or an **API key** made by
+  hand at `/keys` and pasted in, which the wallet always pays for. A pasted key is saved only once
+  `GET /v1/balance` accepts it. Either key is saved as a secret variable in both agents (secret
+  store, not `settings.json`), with the platform's coding models; the model list is refreshed in
+  the background at each start.
 - Saving the key rebuilds the agents, so the sign-in lives for the server's lifetime and each
   rebuilt agent gets the same one.
 - The Zharf agents lead every agent list, but they are paid per use: a new thread starts on the
@@ -106,6 +112,24 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
 - The welcome page and Add provider lead with this sign-in, and the Zharf agents' rows have no
   sign-in of their own. The server sends the Zharf agents first in its provider list
   (`orderProviderSnapshots`), so every client lists them first.
+
+**Plans** (`ZharfPlan.ts`; the platform's side: `docs/zharf-code.md` in zharf-platform):
+
+- A ژرف‌یار plan pays for a sign-in's key. Its usage is read from `GET /v1/balance` only (every
+  5 minutes, after a turn, after a refusal): a bar for the plan's allowance, one for a trial's
+  day, and the wallet beside them (`usageLimits.wallet`), with «ادامه با کیف پول». Codex also
+  reports the platform's `x-codex-*` headers as rate limits for any provider (checked with
+  codex-cli 0.174: `account/rateLimits/updated` arrives, `account/rateLimits/read` refuses
+  without a ChatGPT login); `withZharfAuth` drops the agent's own usage, so one plan never shows
+  as two accounts. An older platform without `plan` shows the balance as before.
+- When the plan or the wallet will not pay (402/403 from the platform), the agent's raw error is
+  replaced on the turn's terminal failure with a usage limit and a `zharf_*` code
+  (`@t3tools/shared/zharfPlan`): the thread stops and asks, holds its queue, and the composer's
+  card names what happened and offers «ادامه با کیف پول», top-up and plans; Resume tries again.
+  Codex passes on only the platform's words, so the code comes from them, or from the balance
+  read just after and the model's tier (`GET /api/plans`).
+- The switch rides the reset-credit request (`provider.consumeResetCredit`) with the ids in
+  `@t3tools/shared/zharfPlan`, so it needs no request of its own.
 
 ## Updates
 
