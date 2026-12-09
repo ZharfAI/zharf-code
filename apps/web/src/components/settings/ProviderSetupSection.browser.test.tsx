@@ -313,6 +313,23 @@ describe("Zharf sign-in", () => {
     open.mockRestore();
   });
 
+  it("shows the sign-in choice when the agent offers two ways (1.2.0 crashed on any listed method)", async () => {
+    resetSetup();
+    setup.auth = authState({
+      phase: "idle",
+      flowId: null,
+      authorizationUrl: null,
+      methods: [
+        { id: "zharf", name: "Zharf account", description: null, type: "agent" },
+        { id: "zharf-api-key", name: "API key", description: null, type: "agent" },
+      ],
+    } as Partial<ProviderAuthState>);
+    const zharf = { ...provider, instanceId: ProviderInstanceId.make("zharfClaude") };
+    await using screen = await renderSetup({ provider: zharf });
+
+    expect(screen.container.textContent).toContain("Zharf account");
+  });
+
   it("keeps a new sign-in's tab open when changing account from an earlier sign-in", async () => {
     resetSetup();
     setup.auth = authState({ phase: "succeeded", flowId: "flow-0", authorizationUrl: null });
