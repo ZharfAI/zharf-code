@@ -15,22 +15,21 @@ import * as DateTime from "effect/DateTime";
 export type RemoteObject = Record<string, unknown>;
 
 /** Text over this is cut; a tool's output over OUTPUT_MAX. Clients read the rest by `items?before=`. */
-export const TEXT_MAX = 64 * 1024;
-export const OUTPUT_MAX = 8 * 1024;
-export const SUMMARY_MAX = 200;
+const TEXT_MAX = 64 * 1024;
+const OUTPUT_MAX = 8 * 1024;
+const SUMMARY_MAX = 200;
 /** A diff's lines, in bytes: an item or a request stays well under the platform's 64 KB an object. */
 export const DIFF_BYTES = 16 * 1024;
 /** A snapshot of a transcript, in bytes: the newest items that fit, so one post stays under 1 MB. */
-export const SNAPSHOT_BYTES = 700 * 1024;
+const SNAPSHOT_BYTES = 700 * 1024;
 
 export const bytesOf = (value: unknown): number => Buffer.byteLength(JSON.stringify(value), "utf8");
 /** The modes a remote client may pick: never full access (docs/remote-control.md, Safety). */
 export const REMOTE_RUNTIME_MODES = ["approval-required", "auto-accept-edits", "auto"] as const;
 
-// eslint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-?]*[ -/]*[@-~]|\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|\u001b[@-_]/g;
 
-export const plain = (text: string): string => text.replace(ANSI, "");
+const plain = (text: string): string => text.replace(ANSI, "");
 
 const iso = (value: unknown): string | null => {
   if (value === null || value === undefined) return null;
@@ -40,9 +39,11 @@ const iso = (value: unknown): string | null => {
   return null;
 };
 
-export const cut = (text: string, max: number): { text: string; truncated: boolean } => {
+const cut = (text: string, max: number): { text: string; truncated: boolean } => {
   const clean = plain(text);
-  return clean.length > max ? { text: clean.slice(0, max), truncated: true } : { text: clean, truncated: false };
+  return clean.length > max
+    ? { text: clean.slice(0, max), truncated: true }
+    : { text: clean, truncated: false };
 };
 
 const oneLine = (text: string): string => {
@@ -56,8 +57,11 @@ export const projectOf = (project: OrchestrationProjectShell): RemoteObject | nu
   project.archivedAt ? null : { id: project.id, name: project.title };
 
 /** A thread's run state, as one of four words. */
-export const sessionStatus = (shell: Pick<OrchestrationV2ThreadShell, "status" | "pendingRuntimeRequest">): string => {
-  if (shell.pendingRuntimeRequest && shell.pendingRuntimeRequest.blocking !== false) return "waiting";
+export const sessionStatus = (
+  shell: Pick<OrchestrationV2ThreadShell, "status" | "pendingRuntimeRequest">,
+): string => {
+  if (shell.pendingRuntimeRequest && shell.pendingRuntimeRequest.blocking !== false)
+    return "waiting";
   switch (shell.status) {
     case "preparing":
     case "queued":
@@ -92,8 +96,11 @@ export const agentsOf = (providers: ReadonlyArray<ServerProvider>): RemoteObject
   providers
     .filter((provider) => provider.enabled && provider.installed && provider.models.length > 0)
     .map((provider) => {
-      const models = provider.models.filter((model) => !model.isLegacy).map((model) => ({ id: model.slug, name: model.name }));
-      const preferred = provider.models.find((model) => model.isDefault)?.slug ?? models[0]?.id ?? null;
+      const models = provider.models
+        .filter((model) => !model.isLegacy)
+        .map((model) => ({ id: model.slug, name: model.name }));
+      const preferred =
+        provider.models.find((model) => model.isDefault)?.slug ?? models[0]?.id ?? null;
       return {
         id: provider.instanceId,
         name: provider.displayName ?? provider.instanceId,
@@ -145,8 +152,14 @@ export function filesOf(item: FileChangeItem): RemoteObject[] {
           {
             header: "",
             lines: [
-              ...(item.oldStr ?? "").split("\n").filter((line, index, all) => line !== "" || index < all.length - 1).map((text) => ({ op: "-" as const, text })),
-              ...(item.newStr ?? "").split("\n").filter((line, index, all) => line !== "" || index < all.length - 1).map((text) => ({ op: "+" as const, text })),
+              ...(item.oldStr ?? "")
+                .split("\n")
+                .filter((line, index, all) => line !== "" || index < all.length - 1)
+                .map((text) => ({ op: "-" as const, text })),
+              ...(item.newStr ?? "")
+                .split("\n")
+                .filter((line, index, all) => line !== "" || index < all.length - 1)
+                .map((text) => ({ op: "+" as const, text })),
             ],
           },
         ]
@@ -206,11 +219,18 @@ export function itemOf(item: OrchestrationV2TurnItem): RemoteObject | null {
     case "reasoning":
       return { ...withText(base(item, "reasoning"), item.text), streaming: item.streaming };
     case "proposed_plan":
-      return { ...withText(base(item, "notice"), item.markdown), title: "Plan", title_fa: "برنامه", streaming: item.streaming };
+      return {
+        ...withText(base(item, "notice"), item.markdown),
+        title: "Plan",
+        title_fa: "برنامه",
+        streaming: item.streaming,
+      };
     case "todo_list":
       return withText(
         { ...base(item, "notice"), title: "To do", title_fa: "کارها" },
-        item.steps.map((step) => `${step.status === "completed" ? "✓" : "•"} ${step.step}`).join("\n"),
+        item.steps
+          .map((step) => `${step.status === "completed" ? "✓" : "•"} ${step.text}`)
+          .join("\n"),
       );
     case "command_execution": {
       const output = item.output === undefined ? null : cut(item.output, OUTPUT_MAX);
@@ -223,23 +243,51 @@ export function itemOf(item: OrchestrationV2TurnItem): RemoteObject | null {
           output: output?.text ?? null,
           output_truncated: Boolean(output?.truncated || item.outputOmitted),
           exit_code: item.exitCode ?? null,
-          failed: item.outputIndicatesFailure ?? (item.exitCode !== undefined && item.exitCode !== 0),
+          failed:
+            item.outputIndicatesFailure ?? (item.exitCode !== undefined && item.exitCode !== 0),
           status: item.status,
         },
       };
     }
     case "file_change":
-      return { ...base(item, "file_change"), title: item.title ?? item.fileName, files: filesOf(item) };
+      return {
+        ...base(item, "file_change"),
+        title: item.title ?? item.fileName,
+        files: filesOf(item),
+      };
     case "file_search":
-      return { ...base(item, "tool"), tool: { name: "file_search", title: item.title ?? oneLine(item.pattern ?? "Search files"), status: item.status } };
+      return {
+        ...base(item, "tool"),
+        tool: {
+          name: "file_search",
+          title: item.title ?? oneLine(item.pattern ?? "Search files"),
+          status: item.status,
+        },
+      };
     case "web_search":
-      return { ...base(item, "tool"), tool: { name: "web_search", title: item.title ?? oneLine((item.patterns ?? []).join(", ") || "Search the web"), status: item.status } };
+      return {
+        ...base(item, "tool"),
+        tool: {
+          name: "web_search",
+          title: item.title ?? oneLine((item.patterns ?? []).join(", ") || "Search the web"),
+          status: item.status,
+        },
+      };
     case "approval_request":
-      return withText({ ...base(item, "request"), request_id: item.requestId }, item.prompt ?? item.reason ?? item.title ?? "");
+      return withText(
+        { ...base(item, "request"), request_id: item.requestId },
+        item.prompt ?? item.reason ?? item.title ?? "",
+      );
     case "user_input_request":
-      return withText({ ...base(item, "request"), request_id: item.requestId }, item.questions.map((question) => question.question).join("\n"));
+      return withText(
+        { ...base(item, "request"), request_id: item.requestId },
+        item.questions.map((question) => question.question).join("\n"),
+      );
     case "error":
-      return withText(base(item, "error"), (item.failure as { message?: string }).message ?? item.title ?? "Error");
+      return withText(
+        base(item, "error"),
+        (item.failure as { message?: string }).message ?? item.title ?? "Error",
+      );
     case "system_notice":
       return withText(base(item, "notice"), item.message);
     case "run_interrupt_request":
@@ -286,7 +334,11 @@ type QuestionItem = Extract<OrchestrationV2TurnItem, { type: "user_input_request
 
 const DECISIONS: Record<string, { decision: string; label: string; label_fa: string }> = {
   accept: { decision: "accept", label: "Allow once", label_fa: "فقط این بار" },
-  acceptForSession: { decision: "accept_session", label: "Allow for this session", label_fa: "برای همین سشن" },
+  acceptForSession: {
+    decision: "accept_session",
+    label: "Allow for this session",
+    label_fa: "برای همین سشن",
+  },
   acceptAlways: { decision: "accept_always", label: "Always allow", label_fa: "همیشه" },
   decline: { decision: "decline", label: "Deny", label_fa: "اجازه نمی‌دهم" },
   cancel: { decision: "cancel", label: "Cancel", label_fa: "لغو" },
@@ -306,10 +358,20 @@ const TITLES: Record<string, { title: string; title_fa: string }> = {
 };
 
 /** Request kinds a remote client may answer; the rest (sign-ins, tool calls) wait for the computer. */
-const answerableKinds = new Set(["command", "file-read", "file-change", "permission", "user_input"]);
+const answerableKinds = new Set([
+  "command",
+  "file-read",
+  "file-change",
+  "permission",
+  "user_input",
+]);
 
 const requestKind = (kind: string): string =>
-  kind === "user_input" ? "question" : ["command", "file-change", "file-read", "permission"].includes(kind) ? kind : "other";
+  kind === "user_input"
+    ? "question"
+    : ["command", "file-change", "file-read", "permission"].includes(kind)
+      ? kind
+      : "other";
 
 /**
  * The waiting request of a thread, with what a notification needs to answer it: its title, a
@@ -338,11 +400,18 @@ export function requestOf(input: {
   }
   const item = input.items.find(
     (candidate): candidate is ApprovalItem | QuestionItem =>
-      (candidate.type === "approval_request" || candidate.type === "user_input_request") && candidate.requestId === request.id,
+      (candidate.type === "approval_request" || candidate.type === "user_input_request") &&
+      candidate.requestId === request.id,
   );
   const kind = requestKind(request.kind);
   const titles = TITLES[kind] ?? TITLES.permission!;
-  const common = { id: request.id, session_id: input.sessionId, kind, ...titles, created_at: iso(request.createdAt) };
+  const common = {
+    id: request.id,
+    session_id: input.sessionId,
+    kind,
+    ...titles,
+    created_at: iso(request.createdAt),
+  };
   if (item?.type === "user_input_request") {
     return {
       ...common,
@@ -352,23 +421,46 @@ export function requestOf(input: {
         id: question.id,
         header: question.header,
         question: plain(question.question),
-        options: (question.options ?? []).map((option) => ({ label: option.label, description: option.description ?? null })),
+        options: (question.options ?? []).map((option) => ({
+          label: option.label,
+          description: option.description ?? null,
+        })),
         multi_select: question.multiSelect ?? false,
         allow_custom: (question as { allowCustomAnswer?: boolean }).allowCustomAnswer ?? true,
       })),
     };
   }
-  if (!item) return { ...common, summary: "", options: [DECISIONS.accept, DECISIONS.decline], questions: null };
+  if (!item)
+    return {
+      ...common,
+      summary: "",
+      options: [DECISIONS.accept, DECISIONS.decline],
+      questions: null,
+    };
   const prompt = item.prompt ?? item.reason ?? item.title ?? "";
   // The command an approval names is in its prompt; a file change's diff is its sibling item's.
-  const diffItem = input.items.find((candidate): candidate is FileChangeItem => candidate.type === "file_change" && candidate.runId === item.runId && candidate.status !== "completed");
-  const options = (item.options && item.options.length > 0 ? item.options.map((option) => option.decision) : ["accept", "acceptForSession", "decline"])
+  const diffItem = input.items.find(
+    (candidate): candidate is FileChangeItem =>
+      candidate.type === "file_change" &&
+      candidate.runId === item.runId &&
+      candidate.status !== "completed",
+  );
+  const options = (
+    item.options && item.options.length > 0
+      ? item.options.map((option) => option.decision)
+      : ["accept", "acceptForSession", "decline"]
+  )
     .map((decision) => DECISIONS[decision])
     .filter((option): option is (typeof DECISIONS)[string] => option !== undefined);
   return {
     ...common,
     summary: oneLine(prompt),
-    detail: kind === "command" ? { command: plain(prompt) } : diffItem ? { files: filesOf(diffItem) } : { text: cut(prompt, OUTPUT_MAX).text },
+    detail:
+      kind === "command"
+        ? { command: plain(prompt) }
+        : diffItem
+          ? { files: filesOf(diffItem) }
+          : { text: cut(prompt, OUTPUT_MAX).text },
     options,
     questions: null,
   };

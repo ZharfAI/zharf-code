@@ -1,8 +1,18 @@
 import * as DateTime from "effect/DateTime";
-import { describe, expect, it } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { RemoteBridge, RemoteRefusal, type BridgePorts } from "./RemoteBridge.ts";
-import { bytesOf, DIFF_BYTES, filesOf, hunksOf, itemOf, itemsOf, providerDecision, requestOf, sessionStatus } from "./RemoteMapping.ts";
+import {
+  bytesOf,
+  DIFF_BYTES,
+  filesOf,
+  hunksOf,
+  itemOf,
+  itemsOf,
+  providerDecision,
+  requestOf,
+  sessionStatus,
+} from "./RemoteMapping.ts";
 
 const at = "2026-12-09T10:00:00.000Z";
 
@@ -19,7 +29,12 @@ const shell = (id: string, extra: Record<string, unknown> = {}) =>
     status: "idle",
     activeRunId: null,
     pendingRuntimeRequest: null,
-    latestVisibleMessage: { id: "m1", role: "assistant", text: "Done.\n\nAll tests pass.", updatedAt: at },
+    latestVisibleMessage: {
+      id: "m1",
+      role: "assistant",
+      text: "Done.\n\nAll tests pass.",
+      updatedAt: at,
+    },
     latestUserMessageAt: at,
     ...extra,
   }) as never;
@@ -45,7 +60,12 @@ function harness(overrides: Partial<BridgePorts> = {}) {
   const sent: any[] = [];
   const replies: any[] = [];
   let shellItem: ((item: any) => void) | null = null;
-  const threads: { threadId: string; after: number | undefined; onItem: (item: any) => void; stopped: boolean }[] = [];
+  const threads: {
+    threadId: string;
+    after: number | undefined;
+    onItem: (item: any) => void;
+    stopped: boolean;
+  }[] = [];
   const acted: any[] = [];
   const ports: BridgePorts = {
     subscribeShell: (onItem) => {
@@ -63,7 +83,13 @@ function harness(overrides: Partial<BridgePorts> = {}) {
     projection: async () =>
       ({
         runtimeRequests: [{ id: "req1", kind: "command", createdAt: at }],
-        turnItems: [turnItem("i5", "approval_request", { requestId: "req1", requestKind: "command", prompt: "npm test" })],
+        turnItems: [
+          turnItem("i5", "approval_request", {
+            requestId: "req1",
+            requestKind: "command",
+            prompt: "npm test",
+          }),
+        ],
       }) as never,
     act: async (command) => {
       acted.push(command);
@@ -84,21 +110,51 @@ function harness(overrides: Partial<BridgePorts> = {}) {
 
 const snapshot = (threads: unknown[]) => ({
   kind: "snapshot",
-  snapshot: { projects: [{ id: "p1", title: "zharf-platform", workspaceRoot: "/x", archivedAt: null }], threads, archivedThreads: [] },
+  snapshot: {
+    projects: [{ id: "p1", title: "zharf-platform", workspaceRoot: "/x", archivedAt: null }],
+    threads,
+    archivedThreads: [],
+  },
 });
 
-const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Lets the bridge's awaits and timers run: fake timers moved on, then pending promises settled. */
+const tick = async (ms = 0) => {
+  await vi.advanceTimersByTimeAsync(ms);
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("RemoteMapping", () => {
   it("says a thread's state in four words, waiting while a request blocks it", () => {
-    expect(sessionStatus({ status: "running", pendingRuntimeRequest: null } as never)).toBe("running");
-    expect(sessionStatus({ status: "idle", pendingRuntimeRequest: { id: "r", kind: "command", createdAt: at } } as never)).toBe("waiting");
+    expect(sessionStatus({ status: "running", pendingRuntimeRequest: null } as never)).toBe(
+      "running",
+    );
+    expect(
+      sessionStatus({
+        status: "idle",
+        pendingRuntimeRequest: { id: "r", kind: "command", createdAt: at },
+      } as never),
+    ).toBe("waiting");
     expect(sessionStatus({ status: "failed", pendingRuntimeRequest: null } as never)).toBe("error");
-    expect(sessionStatus({ status: "completed", pendingRuntimeRequest: null } as never)).toBe("idle");
+    expect(sessionStatus({ status: "completed", pendingRuntimeRequest: null } as never)).toBe(
+      "idle",
+    );
   });
 
   it("shows a command without terminal colours and cuts long output", () => {
-    const item = itemOf(turnItem("i1", "command_execution", { input: "npm test", output: `\u001b[32mok\u001b[0m${"x".repeat(9000)}`, exitCode: 1 })) as any;
+    const item = itemOf(
+      turnItem("i1", "command_execution", {
+        input: "npm test",
+        output: `\u001b[32mok\u001b[0m${"x".repeat(9000)}`,
+        exitCode: 1,
+      }),
+    ) as any;
     expect(item.kind).toBe("tool");
     expect(item.tool.output.startsWith("okx")).toBe(true);
     expect(item.tool.output.length).toBe(8 * 1024);
@@ -107,7 +163,9 @@ describe("RemoteMapping", () => {
   });
 
   it("reads a unified diff into hunks", () => {
-    const hunks = hunksOf("--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n const a = 1;\n-const b = 2;\n+const b = 3;\n");
+    const hunks = hunksOf(
+      "--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@\n const a = 1;\n-const b = 2;\n+const b = 3;\n",
+    );
     expect(hunks).toEqual([
       {
         header: "@@ -1,2 +1,2 @@",
@@ -124,12 +182,22 @@ describe("RemoteMapping", () => {
     const request = requestOf({
       sessionId: "t1",
       request: { id: "req1", kind: "command", createdAt: at } as never,
-      items: [turnItem("i5", "approval_request", { requestId: "req1", requestKind: "command", prompt: "rm -rf build" })],
+      items: [
+        turnItem("i5", "approval_request", {
+          requestId: "req1",
+          requestKind: "command",
+          prompt: "rm -rf build",
+        }),
+      ],
     }) as any;
     expect(request.title_fa).toBe("اجازهٔ اجرای فرمان");
     expect(request.summary).toBe("rm -rf build");
     expect(request.detail).toEqual({ command: "rm -rf build" });
-    expect(request.options.map((option: any) => option.decision)).toEqual(["accept", "accept_session", "decline"]);
+    expect(request.options.map((option: any) => option.decision)).toEqual([
+      "accept",
+      "accept_session",
+      "decline",
+    ]);
     expect(providerDecision("accept_session")).toBe("acceptForSession");
     expect(providerDecision("delete everything")).toBeNull();
   });
@@ -137,7 +205,12 @@ describe("RemoteMapping", () => {
 
 describe("RemoteMapping sizes", () => {
   it("keeps a snapshot under its byte budget, newest first, and says more came before", () => {
-    const items = Array.from({ length: 50 }, (_, index) => turnItem(`i${index + 1}`, "assistant_message", { text: "ش".repeat(10_000), streaming: false }));
+    const items = Array.from({ length: 50 }, (_, index) =>
+      turnItem(`i${index + 1}`, "assistant_message", {
+        text: "ش".repeat(10_000),
+        streaming: false,
+      }),
+    );
     const { items: shown, more_before } = itemsOf(items, 100, 100 * 1024);
     expect(more_before).toBe(true);
     expect(bytesOf(shown)).toBeLessThan(100 * 1024);
@@ -146,7 +219,9 @@ describe("RemoteMapping sizes", () => {
 
   it("cuts a huge diff by bytes and marks it", () => {
     const diff = `@@ -1,1 +1,4000 @@\n${Array.from({ length: 4000 }, (_, index) => `+line ${index} ${"x".repeat(80)}`).join("\n")}`;
-    const [file] = filesOf(turnItem("i1", "file_change", { fileName: "big.ts", diffStr: diff }) as never) as any[];
+    const [file] = filesOf(
+      turnItem("i1", "file_change", { fileName: "big.ts", diffStr: diff }) as never,
+    ) as any[];
     expect(file.truncated).toBe(true);
     expect(bytesOf(file)).toBeLessThan(DIFF_BYTES + 8 * 1024);
   });
@@ -157,8 +232,17 @@ describe("RemoteMapping sizes", () => {
       { userOnly: false, kind: "auth_refresh" },
       { userOnly: false, kind: "mcp-elicitation" },
     ]) {
-      const shown = requestOf({ sessionId: "t1", request: { id: "r", kind: request.kind, createdAt: at } as never, items: [], userOnly: request.userOnly }) as any;
-      expect(shown).toMatchObject({ kind: "other", title_fa: "روی کامپیوتر جواب دهید", options: [] });
+      const shown = requestOf({
+        sessionId: "t1",
+        request: { id: "r", kind: request.kind, createdAt: at } as never,
+        items: [],
+        userOnly: request.userOnly,
+      }) as any;
+      expect(shown).toMatchObject({
+        kind: "other",
+        title_fa: "روی کامپیوتر جواب دهید",
+        options: [],
+      });
     }
   });
 });
@@ -183,7 +267,11 @@ describe("RemoteBridge", () => {
       act: async () => ({}),
       log: () => {},
     });
-    bridge.start({ isOnline: true, send: (frame) => sent.push(frame), reply: (id, result) => replies.push({ id, ...result }) });
+    bridge.start({
+      isOnline: true,
+      send: (frame) => sent.push(frame),
+      reply: (id, result) => replies.push({ id, ...result }),
+    });
     bridge.onCommand({ id: "c1", kind: "watch", watch_id: "w1", session_id: "t1" });
     expect(replies).toEqual([]);
     emit!(snapshot([shell("t1")]));
@@ -196,12 +284,37 @@ describe("RemoteBridge", () => {
     emit(snapshot([shell("t1")]));
     sent.length = 0;
     bridge.onHello();
-    expect(sent[0]).toMatchObject({ t: "state", full: true, projects: [{ id: "p1", name: "zharf-platform" }], sessions: [{ id: "t1", status: "idle", last_text: "Done. All tests pass." }] });
+    expect(sent[0]).toMatchObject({
+      t: "state",
+      full: true,
+      projects: [{ id: "p1", name: "zharf-platform" }],
+      sessions: [{ id: "t1", status: "idle", last_text: "Done. All tests pass." }],
+    });
     // Times as plain ISO strings, whatever the orchestration hands over.
-    emit({ kind: "thread.updated", location: "active", sequence: 1, thread: shell("t1", { latestVisibleMessage: { id: "m1", role: "assistant", text: "Done.", updatedAt: DateTime.makeUnsafe(at) } }) });
+    emit({
+      kind: "thread.updated",
+      location: "active",
+      sequence: 1,
+      thread: shell("t1", {
+        latestVisibleMessage: {
+          id: "m1",
+          role: "assistant",
+          text: "Done.",
+          updatedAt: DateTime.makeUnsafe(at),
+        },
+      }),
+    });
     expect(sent.at(-1).upsert.sessions[0].updated_at).toBe(at);
-    emit({ kind: "thread.updated", location: "active", sequence: 2, thread: shell("t1", { status: "running" }) });
-    expect(sent.at(-1)).toMatchObject({ t: "state", upsert: { sessions: [{ id: "t1", status: "running" }] } });
+    emit({
+      kind: "thread.updated",
+      location: "active",
+      sequence: 2,
+      thread: shell("t1", { status: "running" }),
+    });
+    expect(sent.at(-1)).toMatchObject({
+      t: "state",
+      upsert: { sessions: [{ id: "t1", status: "running" }] },
+    });
     emit({ kind: "thread.removed", location: "active", sequence: 3, threadId: "t1" });
     expect(sent.at(-1)).toMatchObject({ t: "state", remove: { sessions: ["t1"] } });
   });
@@ -217,12 +330,34 @@ describe("RemoteBridge", () => {
 
   it("leaves subagents out, and reads a waiting request's details once", async () => {
     const { sent, shell: emit } = harness();
-    emit(snapshot([shell("sub", { lineage: { parentThreadId: "t1", relationshipToParent: "subagent", rootThreadId: "t1" } })]));
+    emit(
+      snapshot([
+        shell("sub", {
+          lineage: { parentThreadId: "t1", relationshipToParent: "subagent", rootThreadId: "t1" },
+        }),
+      ]),
+    );
     expect(sent.at(-1).sessions).toEqual([]);
-    emit({ kind: "thread.updated", location: "active", sequence: 2, thread: shell("t1", { status: "waiting", pendingRuntimeRequest: { id: "req1", kind: "command", createdAt: at } }) });
+    emit({
+      kind: "thread.updated",
+      location: "active",
+      sequence: 2,
+      thread: shell("t1", {
+        status: "waiting",
+        pendingRuntimeRequest: { id: "req1", kind: "command", createdAt: at },
+      }),
+    });
     await tick(10);
-    expect(sent.at(-1)).toMatchObject({ t: "state", upsert: { requests: [{ id: "req1", session_id: "t1", summary: "npm test" }] } });
-    emit({ kind: "thread.updated", location: "active", sequence: 3, thread: shell("t1", { status: "running" }) });
+    expect(sent.at(-1)).toMatchObject({
+      t: "state",
+      upsert: { requests: [{ id: "req1", session_id: "t1", summary: "npm test" }] },
+    });
+    emit({
+      kind: "thread.updated",
+      location: "active",
+      sequence: 3,
+      thread: shell("t1", { status: "running" }),
+    });
     expect(sent.at(-1)).toMatchObject({ t: "state", remove: { requests: ["req1"] } });
   });
 
@@ -232,15 +367,44 @@ describe("RemoteBridge", () => {
     bridge.onCommand({ id: "c1", kind: "watch", watch_id: "w1", session_id: "t1", after: 40 });
     expect(replies.at(-1)).toMatchObject({ id: "c1", ok: true });
     expect(threads[0]).toMatchObject({ threadId: "t1", after: 40 });
-    threads[0]!.onItem({ kind: "snapshot", snapshotSequence: 41, projection: { turnItems: [turnItem("i1", "user_message", { text: "fix it" }), turnItem("i2", "checkpoint")] } });
-    expect(sent.at(-1)).toMatchObject({ t: "items", to: "w1", session_id: "t1", sequence: 41, snapshot: true, items: [{ id: "i1", kind: "user", text: "fix it" }] });
-    for (const [n, text] of [[42, "Wor"], [43, "Working"], [44, "Working on it"]] as const) {
-      threads[0]!.onItem({ kind: "event", sequence: n, event: { type: "turn-item.updated", payload: turnItem("i3", "assistant_message", { text, streaming: true }) } });
+    threads[0]!.onItem({
+      kind: "snapshot",
+      snapshotSequence: 41,
+      projection: {
+        turnItems: [
+          turnItem("i1", "user_message", { text: "fix it" }),
+          turnItem("i2", "checkpoint"),
+        ],
+      },
+    });
+    expect(sent.at(-1)).toMatchObject({
+      t: "items",
+      to: "w1",
+      session_id: "t1",
+      sequence: 41,
+      snapshot: true,
+      items: [{ id: "i1", kind: "user", text: "fix it" }],
+    });
+    for (const [n, text] of [
+      [42, "Wor"],
+      [43, "Working"],
+      [44, "Working on it"],
+    ] as const) {
+      threads[0]!.onItem({
+        kind: "event",
+        sequence: n,
+        event: {
+          type: "turn-item.updated",
+          payload: turnItem("i3", "assistant_message", { text, streaming: true }),
+        },
+      });
     }
     await tick(200);
     const frame = sent.at(-1);
     expect(frame).toMatchObject({ t: "items", to: "w1", sequence: 44, snapshot: false });
-    expect(frame.items).toEqual([expect.objectContaining({ id: "i3", text: "Working on it", streaming: true })]);
+    expect(frame.items).toEqual([
+      expect.objectContaining({ id: "i3", text: "Working on it", streaming: true }),
+    ]);
     bridge.onCommand({ id: "c2", kind: "unwatch", watch_id: "w1", session_id: "t1", last: true });
     expect(threads[0]!.stopped).toBe(true);
   });
@@ -256,19 +420,51 @@ describe("RemoteBridge", () => {
   });
 
   it("answers an action with its result, or the computer's refusal in both languages", async () => {
-    const { bridge, replies, shell: emit } = harness({
+    const {
+      bridge,
+      replies,
+      shell: emit,
+    } = harness({
       act: async (command) => {
-        if (command.action === "set_mode") throw new RemoteRefusal("mode_not_allowed", "Full access only on the computer.", "«دسترسی کامل» فقط روی خود کامپیوتر.");
+        if (command.action === "set_mode")
+          throw new RemoteRefusal(
+            "mode_not_allowed",
+            "Full access only on the computer.",
+            "«دسترسی کامل» فقط روی خود کامپیوتر.",
+          );
         return { message_id: "m9" };
       },
     });
     emit(snapshot([shell("t1")]));
-    bridge.onCommand({ id: "c1", kind: "act", action: "send", client_id: "x", session_id: "t1", text: "hi" });
-    bridge.onCommand({ id: "c2", kind: "act", action: "set_mode", client_id: "y", session_id: "t1", runtime_mode: "full-access" });
+    bridge.onCommand({
+      id: "c1",
+      kind: "act",
+      action: "send",
+      client_id: "x",
+      session_id: "t1",
+      text: "hi",
+    });
+    bridge.onCommand({
+      id: "c2",
+      kind: "act",
+      action: "set_mode",
+      client_id: "y",
+      session_id: "t1",
+      runtime_mode: "full-access",
+    });
     bridge.onCommand({ id: "c3", kind: "act", action: "stop", client_id: "z", session_id: "gone" });
     await tick(10);
-    expect(replies.find((reply) => reply.id === "c1")).toMatchObject({ ok: true, result: { message_id: "m9" } });
-    expect(replies.find((reply) => reply.id === "c2")).toMatchObject({ ok: false, error: { code: "mode_not_allowed", message_fa: "«دسترسی کامل» فقط روی خود کامپیوتر." } });
-    expect(replies.find((reply) => reply.id === "c3")).toMatchObject({ ok: false, error: { code: "session_not_found" } });
+    expect(replies.find((reply) => reply.id === "c1")).toMatchObject({
+      ok: true,
+      result: { message_id: "m9" },
+    });
+    expect(replies.find((reply) => reply.id === "c2")).toMatchObject({
+      ok: false,
+      error: { code: "mode_not_allowed", message_fa: "«دسترسی کامل» فقط روی خود کامپیوتر." },
+    });
+    expect(replies.find((reply) => reply.id === "c3")).toMatchObject({
+      ok: false,
+      error: { code: "session_not_found" },
+    });
   });
 });

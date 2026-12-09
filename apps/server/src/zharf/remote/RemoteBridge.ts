@@ -1,3 +1,4 @@
+// @effect-diagnostics globalTimers:off -- plain code driven by the line's callbacks (RemoteLink.ts), tested without the Effect runtime.
 /**
  * Remote control's bridge between this computer's threads and platform.zharf.ai
  * (zharf-platform docs/remote-control.md): it keeps the platform's copy of the projects, sessions
@@ -14,10 +15,19 @@ import {
   type ServerProvider,
 } from "@t3tools/contracts";
 
-import { agentsOf, itemOf, itemsOf, projectOf, requestOf, sessionOf, type RemoteObject } from "./RemoteMapping.ts";
+import {
+  agentsOf,
+  itemOf,
+  itemsOf,
+  projectOf,
+  requestOf,
+  sessionOf,
+  type RemoteObject,
+} from "./RemoteMapping.ts";
 import type { RemoteCommand } from "./RemoteLink.ts";
 
 /** A refusal the person sees, in both languages (docs/remote-control.md, Actions). */
+// @effect-diagnostics-next-line extendsNativeError:off -- thrown by the bridge's plain code and caught by instanceof on its way back to the platform.
 export class RemoteRefusal extends Error {
   readonly code: string;
   readonly messageFa: string;
@@ -30,9 +40,17 @@ export class RemoteRefusal extends Error {
 
 export interface BridgePorts {
   /** The shell stream: a snapshot first, then changes. Returns its stop. */
-  subscribeShell(onItem: (item: OrchestrationV2ShellStreamItem) => void, onEnd: (error: unknown) => void): () => void;
+  subscribeShell(
+    onItem: (item: OrchestrationV2ShellStreamItem) => void,
+    onEnd: (error: unknown) => void,
+  ): () => void;
   /** One thread's stream from `afterSequence` (a snapshot when absent or too old). Returns its stop. */
-  subscribeThread(threadId: string, afterSequence: number | undefined, onItem: (item: OrchestrationV2ThreadStreamItem) => void, onEnd: (error: unknown) => void): () => void;
+  subscribeThread(
+    threadId: string,
+    afterSequence: number | undefined,
+    onItem: (item: OrchestrationV2ThreadStreamItem) => void,
+    onEnd: (error: unknown) => void,
+  ): () => void;
   subscribeProviders(onChange: (providers: ReadonlyArray<ServerProvider>) => void): () => void;
   projection(threadId: string): Promise<OrchestrationV2ThreadProjection>;
   /** Runs an action (send, start, respond, stop, set_model, set_mode); throws RemoteRefusal. */
@@ -44,7 +62,12 @@ export interface BridgePorts {
 export interface BridgeOutput {
   readonly isOnline: boolean;
   send(frame: unknown): void;
-  reply(commandId: string, result: { ok: true; result: unknown } | { ok: false; error: { code: string; message: string; message_fa: string } }): void;
+  reply(
+    commandId: string,
+    result:
+      | { ok: true; result: unknown }
+      | { ok: false; error: { code: string; message: string; message_fa: string } },
+  ): void;
 }
 
 const SNAPSHOT_ITEMS = 100;
@@ -64,7 +87,11 @@ interface Watch {
 const refusalOf = (error: unknown) =>
   error instanceof RemoteRefusal
     ? { code: error.code, message: error.message, message_fa: error.messageFa }
-    : { code: "failed", message: error instanceof Error ? error.message : String(error), message_fa: "انجام نشد. دوباره امتحان کنید." };
+    : {
+        code: "failed",
+        message: error instanceof Error ? error.message : String(error),
+        message_fa: "انجام نشد. دوباره امتحان کنید.",
+      };
 
 export class RemoteBridge {
   private readonly ports: BridgePorts;
@@ -92,7 +119,9 @@ export class RemoteBridge {
       const stop = this.ports.subscribeShell(
         (item) => this.onShell(item),
         (error) => {
-          this.ports.log("remote control: the thread list stream ended; following it again", { error: String(error) });
+          this.ports.log("remote control: the thread list stream ended; following it again", {
+            error: String(error),
+          });
           // Followed again after a pause, unless the bridge stopped meanwhile.
           const timer = setTimeout(() => {
             if (this.output) followShell();
@@ -146,9 +175,13 @@ export class RemoteBridge {
         this.watch(command);
         return;
       case "unwatch":
-        this.waitingWatches = this.waitingWatches.filter((waiting) => waiting.watch_id !== command.watch_id);
+        this.waitingWatches = this.waitingWatches.filter(
+          (waiting) => waiting.watch_id !== command.watch_id,
+        );
         if (typeof command.watch_id === "string") this.endWatch(command.watch_id);
-        else for (const [id, watch] of this.watches) if (watch.sessionId === command.session_id) this.endWatch(id);
+        else
+          for (const [id, watch] of this.watches)
+            if (watch.sessionId === command.session_id) this.endWatch(id);
         return;
       case "read":
         void this.read(command);
@@ -157,7 +190,14 @@ export class RemoteBridge {
         void this.act(command);
         return;
       default:
-        this.out()?.reply(command.id, { ok: false, error: { code: "bad_command", message: `Unknown command ${command.kind}.`, message_fa: "این فرمان شناخته نشد." } });
+        this.out()?.reply(command.id, {
+          ok: false,
+          error: {
+            code: "bad_command",
+            message: `Unknown command ${command.kind}.`,
+            message_fa: "این فرمان شناخته نشد.",
+          },
+        });
     }
   }
 
@@ -181,9 +221,10 @@ export class RemoteBridge {
         this.shells.clear();
         this.sessions.clear();
         for (const shell of item.snapshot.threads) this.putShell(shell, false);
-        for (const id of [...this.requests.keys()]) {
+        for (const id of this.requests.keys()) {
           const sessionId = this.requests.get(id)?.session_id as string;
-          if (this.shells.get(sessionId)?.pendingRuntimeRequest?.id !== id) this.requests.delete(id);
+          if (this.shells.get(sessionId)?.pendingRuntimeRequest?.id !== id)
+            this.requests.delete(id);
         }
         this.sendState();
         this.listed = true;
@@ -194,7 +235,8 @@ export class RemoteBridge {
         this.putProject(item.project, true);
         return;
       case "project.removed":
-        if (this.projects.delete(item.projectId)) this.out()?.send({ t: "state", remove: { projects: [item.projectId] } });
+        if (this.projects.delete(item.projectId))
+          this.out()?.send({ t: "state", remove: { projects: [item.projectId] } });
         return;
       case "thread.updated":
         if (item.location === "archive") this.dropShell(item.thread.id);
@@ -211,7 +253,8 @@ export class RemoteBridge {
   private putProject(project: OrchestrationProjectShell, tell: boolean): void {
     const mapped = projectOf(project);
     if (!mapped) {
-      if (this.projects.delete(project.id) && tell) this.out()?.send({ t: "state", remove: { projects: [project.id] } });
+      if (this.projects.delete(project.id) && tell)
+        this.out()?.send({ t: "state", remove: { projects: [project.id] } });
       return;
     }
     this.projects.set(project.id, mapped);
@@ -228,7 +271,8 @@ export class RemoteBridge {
     const before = this.sessions.get(shell.id);
     this.shells.set(shell.id, shell);
     this.sessions.set(shell.id, mapped);
-    if (tell && JSON.stringify(before) !== JSON.stringify(mapped)) this.out()?.send({ t: "state", upsert: { sessions: [mapped] } });
+    if (tell && JSON.stringify(before) !== JSON.stringify(mapped))
+      this.out()?.send({ t: "state", upsert: { sessions: [mapped] } });
     // The waiting request: its details are read once, and dropped when it is answered.
     const pending = shell.pendingRuntimeRequest;
     for (const [id, request] of this.requests) {
@@ -242,7 +286,9 @@ export class RemoteBridge {
 
   private dropShell(threadId: string): void {
     this.shells.delete(threadId);
-    const removedRequests = [...this.requests].filter(([, request]) => request.session_id === threadId).map(([id]) => id);
+    const removedRequests = [...this.requests]
+      .filter(([, request]) => request.session_id === threadId)
+      .map(([id]) => id);
     for (const id of removedRequests) this.requests.delete(id);
     if (this.sessions.delete(threadId) || removedRequests.length) {
       this.out()?.send({ t: "state", remove: { sessions: [threadId], requests: removedRequests } });
@@ -260,12 +306,20 @@ export class RemoteBridge {
       const summary = this.shells.get(threadId)?.pendingRuntimeRequest;
       const source = runtime ?? summary;
       if (!source) return;
-      const request = requestOf({ sessionId: threadId, request: source, items: projection.turnItems, userOnly: summary?.userOnly === true });
+      const request = requestOf({
+        sessionId: threadId,
+        request: source,
+        items: projection.turnItems,
+        userOnly: summary?.userOnly === true,
+      });
       if (!request) return;
       this.requests.set(requestId, request);
       this.out()?.send({ t: "state", upsert: { requests: [request] } });
     } catch (error) {
-      this.ports.log("remote control: could not read a waiting request", { threadId, error: String(error) });
+      this.ports.log("remote control: could not read a waiting request", {
+        threadId,
+        error: String(error),
+      });
     } finally {
       this.loadingRequests.delete(requestId);
     }
@@ -284,7 +338,14 @@ export class RemoteBridge {
     const watchId = command.watch_id;
     const sessionId = command.session_id;
     if (typeof watchId !== "string" || typeof sessionId !== "string") {
-      this.out()?.reply(command.id, { ok: false, error: { code: "bad_command", message: "watch needs watch_id and session_id.", message_fa: "فرمان ناقص است." } });
+      this.out()?.reply(command.id, {
+        ok: false,
+        error: {
+          code: "bad_command",
+          message: "watch needs watch_id and session_id.",
+          message_fa: "فرمان ناقص است.",
+        },
+      });
       return;
     }
     if (!this.listed) {
@@ -292,12 +353,28 @@ export class RemoteBridge {
       return;
     }
     if (!this.sessions.has(sessionId)) {
-      this.out()?.reply(command.id, { ok: false, error: { code: "session_not_found", message: "No such session on this computer.", message_fa: "این سشن روی این کامپیوتر پیدا نشد." } });
+      this.out()?.reply(command.id, {
+        ok: false,
+        error: {
+          code: "session_not_found",
+          message: "No such session on this computer.",
+          message_fa: "این سشن روی این کامپیوتر پیدا نشد.",
+        },
+      });
       return;
     }
     this.endWatch(watchId);
-    const after = typeof command.after === "number" && Number.isFinite(command.after) ? command.after : undefined;
-    const watch: Watch = { sessionId, stop: () => {}, pending: new Map(), sequence: null, timer: null };
+    const after =
+      typeof command.after === "number" && Number.isFinite(command.after)
+        ? command.after
+        : undefined;
+    const watch: Watch = {
+      sessionId,
+      stop: () => {},
+      pending: new Map(),
+      sequence: null,
+      timer: null,
+    };
     this.watches.set(watchId, watch);
     watch.stop = this.ports.subscribeThread(
       sessionId,
@@ -305,7 +382,10 @@ export class RemoteBridge {
       (item) => this.onThreadItem(watchId, watch, item),
       (error) => {
         if (this.watches.get(watchId) !== watch) return;
-        this.ports.log("remote control: a watched session's stream ended", { sessionId, error: String(error) });
+        this.ports.log("remote control: a watched session's stream ended", {
+          sessionId,
+          error: String(error),
+        });
         this.endWatch(watchId);
       },
     );
@@ -318,7 +398,15 @@ export class RemoteBridge {
       watch.pending.clear();
       const { items, more_before } = itemsOf(item.projection.turnItems, SNAPSHOT_ITEMS);
       watch.sequence = item.snapshotSequence;
-      this.out()?.send({ t: "items", to: watchId, session_id: watch.sessionId, sequence: item.snapshotSequence, snapshot: true, items, more_before });
+      this.out()?.send({
+        t: "items",
+        to: watchId,
+        session_id: watch.sessionId,
+        sequence: item.snapshotSequence,
+        snapshot: true,
+        items,
+        more_before,
+      });
       return;
     }
     if (item.kind !== "event") return;
@@ -330,7 +418,8 @@ export class RemoteBridge {
     const mapped = itemOf(turnItem);
     if (!mapped) return;
     watch.pending.set(mapped.id as string, mapped);
-    if (!watch.timer) watch.timer = setTimeout(() => this.flushWatch(watchId, watch), ITEM_FLUSH_MS);
+    if (!watch.timer)
+      watch.timer = setTimeout(() => this.flushWatch(watchId, watch), ITEM_FLUSH_MS);
   }
 
   private flushWatch(watchId: string, watch: Watch): void {
@@ -338,7 +427,14 @@ export class RemoteBridge {
     if (this.watches.get(watchId) !== watch || watch.pending.size === 0) return;
     const items = [...watch.pending.values()];
     watch.pending.clear();
-    this.out()?.send({ t: "items", to: watchId, session_id: watch.sessionId, sequence: watch.sequence, snapshot: false, items });
+    this.out()?.send({
+      t: "items",
+      to: watchId,
+      session_id: watch.sessionId,
+      sequence: watch.sequence,
+      snapshot: false,
+      items,
+    });
   }
 
   private endWatch(watchId: string): void {
@@ -351,7 +447,7 @@ export class RemoteBridge {
 
   private endWatches(): void {
     this.waitingWatches = [];
-    for (const id of [...this.watches.keys()]) this.endWatch(id);
+    for (const id of this.watches.keys()) this.endWatch(id);
   }
 
   // ── Reads and actions ────────────────────────────────────────────────────────────────────
@@ -360,17 +456,27 @@ export class RemoteBridge {
     const sessionId = command.session_id;
     try {
       if (typeof sessionId !== "string" || !this.sessions.has(sessionId)) {
-        throw new RemoteRefusal("session_not_found", "No such session on this computer.", "این سشن روی این کامپیوتر پیدا نشد.");
+        throw new RemoteRefusal(
+          "session_not_found",
+          "No such session on this computer.",
+          "این سشن روی این کامپیوتر پیدا نشد.",
+        );
       }
       const projection = await this.ports.projection(sessionId);
-      const limit = typeof command.limit === "number" ? Math.max(1, Math.min(200, Math.floor(command.limit))) : 100;
+      const limit =
+        typeof command.limit === "number"
+          ? Math.max(1, Math.min(200, Math.floor(command.limit)))
+          : 100;
       let turnItems = projection.turnItems;
       if (typeof command.before === "string") {
         const before = turnItems.find((item) => item.id === command.before);
         if (before) turnItems = turnItems.filter((item) => item.ordinal < before.ordinal);
       }
       const { items, more_before } = itemsOf(turnItems, limit);
-      this.out()?.reply(command.id, { ok: true, result: { sequence: null, snapshot: true, items, more_before } });
+      this.out()?.reply(command.id, {
+        ok: true,
+        result: { sequence: null, snapshot: true, items, more_before },
+      });
     } catch (error) {
       this.out()?.reply(command.id, { ok: false, error: refusalOf(error) });
     }
@@ -381,7 +487,11 @@ export class RemoteBridge {
       const sessionId = typeof command.session_id === "string" ? command.session_id : null;
       const shell = sessionId ? (this.shells.get(sessionId) ?? null) : null;
       if (sessionId && command.action !== "start" && !shell) {
-        throw new RemoteRefusal("session_not_found", "No such session on this computer.", "این سشن روی این کامپیوتر پیدا نشد.");
+        throw new RemoteRefusal(
+          "session_not_found",
+          "No such session on this computer.",
+          "این سشن روی این کامپیوتر پیدا نشد.",
+        );
       }
       const result = await this.ports.act(command, shell);
       this.out()?.reply(command.id, { ok: true, result: result ?? {} });

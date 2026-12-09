@@ -1,3 +1,4 @@
+// @effect-diagnostics globalTimers:off globalRandom:off -- a plain fetch loop with jittered backoff, started and stopped by ZharfRemote.ts.
 /**
  * The computer's line to platform.zharf.ai for remote control (zharf-platform docs/remote-control.md):
  * connect, hold the command stream open, post what changed. Only outgoing HTTPS: nothing listens
@@ -54,16 +55,21 @@ const POST_BYTES = 900 * 1024;
 /** The platform takes a post of up to 4 MB: a frame bigger than this is a bug, dropped with a log. */
 const FRAME_MAX_BYTES = 3 * 1024 * 1024;
 
-const defaultBackoff = (attempt: number) => Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5)) * (0.75 + Math.random() * 0.5);
+const defaultBackoff = (attempt: number) =>
+  Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5)) * (0.75 + Math.random() * 0.5);
 
 const sleep = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
     if (signal.aborted) return resolve();
     const timer = setTimeout(resolve, ms);
-    signal.addEventListener("abort", () => {
-      clearTimeout(timer);
-      resolve();
-    }, { once: true });
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      { once: true },
+    );
   });
 
 export class RemoteLink {
@@ -106,18 +112,28 @@ export class RemoteLink {
   send(frame: unknown): void {
     if (!this.online || this.stopper.signal.aborted) return;
     this.queue.push(frame);
-    if (!this.flushTimer) this.flushTimer = setTimeout(() => {
-      this.flushTimer = null;
-      void this.flush();
-    }, 30);
+    if (!this.flushTimer)
+      this.flushTimer = setTimeout(() => {
+        this.flushTimer = null;
+        void this.flush();
+      }, 30);
   }
 
-  reply(commandId: string, result: { ok: true; result: unknown } | { ok: false; error: { code: string; message: string; message_fa: string } }): void {
+  reply(
+    commandId: string,
+    result:
+      | { ok: true; result: unknown }
+      | { ok: false; error: { code: string; message: string; message_fa: string } },
+  ): void {
     this.send({ t: "reply", command_id: commandId, ...result });
   }
 
   private headers(json: boolean): Record<string, string> {
-    return { authorization: `Bearer ${this.options.key}`, ...(json ? { "content-type": "application/json" } : {}), accept: json ? "application/json" : "text/event-stream" };
+    return {
+      authorization: `Bearer ${this.options.key}`,
+      ...(json ? { "content-type": "application/json" } : {}),
+      accept: json ? "application/json" : "text/event-stream",
+    };
   }
 
   private status(status: RemoteLinkStatus): void {
@@ -156,7 +172,11 @@ export class RemoteLink {
         }
         const ended = await this.listen();
         if (ended === "revoked") {
-          this.status({ state: "refused", code: "host_forgotten", detail: "This computer was forgotten." });
+          this.status({
+            state: "refused",
+            code: "host_forgotten",
+            detail: "This computer was forgotten.",
+          });
           this.options.onForgotten();
           return;
         }
@@ -165,7 +185,9 @@ export class RemoteLink {
         else attempt = 0;
       } catch (error) {
         if (signal.aborted) break;
-        this.options.log?.("remote control: the line to the platform dropped", { error: String(error) });
+        this.options.log?.("remote control: the line to the platform dropped", {
+          error: String(error),
+        });
         this.status({ state: "offline", detail: String(error) });
       }
       this.goOffline();
@@ -198,11 +220,15 @@ export class RemoteLink {
     };
     try {
       heard();
-      const response = await this.fetch(`${baseUrl}/api/remote/host/commands?host_id=${encodeURIComponent(hostId)}`, {
-        headers: this.headers(false),
-        signal: stream.signal,
-      });
-      if (!response.ok || !response.body) throw new Error(`commands answered ${response.status} ${(await errorOf(response)).code}`);
+      const response = await this.fetch(
+        `${baseUrl}/api/remote/host/commands?host_id=${encodeURIComponent(hostId)}`,
+        {
+          headers: this.headers(false),
+          signal: stream.signal,
+        },
+      );
+      if (!response.ok || !response.body)
+        throw new Error(`commands answered ${response.status} ${(await errorOf(response)).code}`);
       const decoder = new TextDecoder();
       let buffer = "";
       for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
@@ -226,7 +252,8 @@ export class RemoteLink {
             } catch {
               // a broken frame is skipped
             }
-            if (command && typeof command.id === "string" && typeof command.kind === "string") this.options.onCommand(command);
+            if (command && typeof command.id === "string" && typeof command.kind === "string")
+              this.options.onCommand(command);
           } else if (name === "replaced" || name === "revoked") {
             return name;
           }
@@ -254,7 +281,9 @@ export class RemoteLink {
         while (this.queue.length > 0) {
           const size = Buffer.byteLength(JSON.stringify(this.queue[0]), "utf8");
           if (size > FRAME_MAX_BYTES) {
-            this.options.log?.("remote control: a frame too big to send was dropped", { bytes: size });
+            this.options.log?.("remote control: a frame too big to send was dropped", {
+              bytes: size,
+            });
             this.queue.shift();
             continue;
           }
@@ -272,12 +301,19 @@ export class RemoteLink {
           });
           // Not connected any more: the stream's end brings a new hello, which resends the state.
           if (!response.ok) {
-            this.options.log?.("remote control: the platform refused a post", { status: response.status });
+            this.options.log?.("remote control: the platform refused a post", {
+              status: response.status,
+            });
             if (response.status === 409) this.stream?.abort();
           } else {
             // What the platform could not take (too big, a bad id) is said, so it is never lost quietly.
-            const answer = (await response.json().catch(() => null)) as { rejected?: number } | null;
-            if (answer?.rejected) this.options.log?.("remote control: the platform left out some of what was sent", { rejected: answer.rejected });
+            const answer = (await response.json().catch(() => null)) as {
+              rejected?: number;
+            } | null;
+            if (answer?.rejected)
+              this.options.log?.("remote control: the platform left out some of what was sent", {
+                rejected: answer.rejected,
+              });
           }
         } catch (error) {
           if (this.stopper.signal.aborted) return;
@@ -297,7 +333,10 @@ export class RemoteLink {
 async function errorOf(response: Response): Promise<{ code: string; message: string }> {
   try {
     const body = (await response.json()) as { error?: { code?: string; message?: string } };
-    return { code: body.error?.code ?? `http_${response.status}`, message: body.error?.message ?? "" };
+    return {
+      code: body.error?.code ?? `http_${response.status}`,
+      message: body.error?.message ?? "",
+    };
   } catch {
     return { code: `http_${response.status}`, message: "" };
   }

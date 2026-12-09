@@ -2462,6 +2462,24 @@ export function MaintenanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="background" title={gt("Background activity")}>
+        <SettingsRow
+          serverScoped
+          settingKeys={["zharfRemoteControl"]}
+          {...setting("zharf-remote-control")}
+          description={gt(
+            "Drive this computer's threads from platform.zharf.ai and the Zharf phone apps, while you are signed in with Zharf. Nothing listens on this computer: it connects out. Full access can only be chosen here.",
+          )}
+          control={
+            <ScopedSwitch
+              settingKeys={["zharfRemoteControl"]}
+              checked={settings.zharfRemoteControl}
+              onCheckedChange={(checked) =>
+                updateSettings({ zharfRemoteControl: Boolean(checked) })
+              }
+              aria-label={gt("Remote control")}
+            />
+          }
+        />
         <BackgroundActivitySettingsRow />
         <SettingsRow
           serverScoped
