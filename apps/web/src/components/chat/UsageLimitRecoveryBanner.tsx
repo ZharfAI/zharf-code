@@ -2,9 +2,11 @@ import { T, msg, useGT } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m, type MessageResolver } from "~/i18n/messages";
 import {
+  type EnvironmentId,
   type OrchestrationV2LimitRecovery,
   type OrchestrationV2LimitRecoveryUpdate,
   type RunId,
+  type ServerProvider,
 } from "@t3tools/contracts";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
 import { deadlineStore } from "@t3tools/client-runtime/clock";
@@ -13,9 +15,11 @@ import {
   CHATGPT_USAGE_LIMIT_CODE,
   CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
 } from "@t3tools/shared/usageLimits";
+import { isZharfRefusalCode } from "@t3tools/shared/zharfPlan";
 import { GaugeIcon } from "lucide-react";
 import { useState } from "react";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
+import { zharfRefusalBannerItem } from "../../zharf/ZharfPlan";
 import { OpenAI } from "../Icons";
 import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { Button, InlineButton } from "../ui/button";
@@ -37,6 +41,8 @@ type RecoveryProps = {
   resetPassed?: boolean;
   displayPassed?: boolean;
   onChange: (recovery: OrchestrationV2LimitRecoveryUpdate) => Promise<void>;
+  /** The thread's Zharf agent, whose plan or wallet refused the turn. */
+  zharf?: { readonly environmentId: EnvironmentId; readonly provider: ServerProvider } | null;
 };
 
 function parseEpochMs(isoDate: string | null): number | null {
@@ -111,6 +117,19 @@ export function usageLimitRecoveryBannerItem(
           ? resolve(msg("Reset {time}", { time: formattedTime }))
           : resolve(msg("Resets {time}", { time: formattedTime }))
       : resolve(msg("Reset time unavailable; retry manually"));
+  if (isZharfRefusalCode(errorCode)) {
+    return zharfRefusalBannerItem(
+      {
+        runId,
+        code: errorCode,
+        resetAt,
+        timestampFormat,
+        recoveryActions,
+        zharf: props.zharf ?? null,
+      },
+      resolve,
+    );
+  }
   if (!chatGptLimit) {
     return {
       id: `usage-limit-recovery:${runId}`,

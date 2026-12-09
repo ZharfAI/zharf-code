@@ -392,7 +392,11 @@ function ZharfAccountSection({
       icon={<T3Wordmark aria-hidden className="size-4 shrink-0 text-foreground" />}
     >
       <p className="pt-2.5 text-sm text-muted-foreground">
-        <T>Sign in with your Zharf account to run Claude Code and Codex on Zharf's models.</T>
+        <T>Sign in with your Zharf account to run Claude Code and Codex on Zharf's models.</T>{" "}
+        <T>
+          With a Zharf account your plan pays first; an API key from platform.zharf.ai/keys is
+          always paid from your wallet.
+        </T>
       </p>
       {/* Cancels the row's own padding, so it lines up with the sentence above. */}
       <SettingsGroup variant="plain" className="-mx-3 sm:-mx-4">

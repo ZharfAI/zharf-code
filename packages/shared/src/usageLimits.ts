@@ -21,6 +21,7 @@ import {
 import * as DateTime from "effect/DateTime";
 
 import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
+import { isZharfWindowId } from "./zharfPlan.ts";
 
 const MINUTE = 60_000;
 
@@ -29,6 +30,9 @@ export function exhaustedUsageWindow(
   now: number,
   model?: string,
 ) {
+  // A wallet that pays once the windows run out keeps the account going.
+  const wallet = provider?.usageLimits?.wallet;
+  if (wallet?.paysAfterLimits === true && Number(wallet.available) > 0) return undefined;
   const windows = provider?.usageLimits?.windows ?? [];
   const exhausted = windows.filter(
     (window) =>
@@ -614,9 +618,12 @@ function planCapacity(account: LimitAccount, kind: ServerProviderUsageWindow["ki
   return undefined;
 }
 
-// Codex ids name slots, so pool by kind; other drivers' ids identify distinct allowances.
+// Codex ids name slots, so pool by kind; other drivers' ids identify distinct allowances, as do a
+// Zharf plan's, which a ChatGPT login's windows of the same kind must not join.
 function poolKey(driver: ServerProvider["driver"], window: ServerProviderUsageWindow): string {
-  return driver === "codex" ? window.kind : `${window.kind}:${window.id}`;
+  return driver === "codex" && !isZharfWindowId(window.id)
+    ? window.kind
+    : `${window.kind}:${window.id}`;
 }
 
 function poolMember(account: LimitAccount, reported: ServerProviderUsageWindow, now: number) {

@@ -19,6 +19,8 @@ import {
 } from "@t3tools/contracts";
 import { extractToolActivityPresentation } from "@t3tools/client-runtime/work-log/tool-presentation";
 import { classifyToolActivity, collectToolFilePaths } from "@t3tools/shared/toolActivity";
+import { isZharfRefusalCode } from "@t3tools/shared/zharfPlan";
+import { zharfRefusalDescription, zharfRefusalTitle } from "./zharf/zharfPlanCopy";
 import { formatReadToolLabel, formatSearchToolLabel } from "@t3tools/shared/toolActivityCopy";
 import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { turnItemDetailRevision } from "@t3tools/client-runtime/work-log/item-detail";
@@ -312,6 +314,13 @@ export function providerErrorPresentation(
   item: Extract<OrchestrationV2TurnItem, { readonly type: "error" }>,
   resolve: MessageResolver = m,
 ): { readonly label: string; readonly detail: string } {
+  // A Zharf plan or wallet refusal is final, whatever the agent retried before it.
+  if (isZharfRefusalCode(item.failure.code)) {
+    return {
+      label: zharfRefusalTitle(item.failure.code, resolve),
+      detail: zharfRefusalDescription(item.failure.code, null, undefined, resolve),
+    };
+  }
   if (item.retry === undefined) {
     return {
       label:

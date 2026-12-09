@@ -6,26 +6,32 @@
  * again is handed the same flow: what the app shows of the sign-in survives the rebuild.
  */
 import {
+  type OrchestrationV2ProviderFailure,
   ProviderSetupError,
+  type ProviderAuthResponse,
   type ProviderInstanceId,
   type ServerProvider,
-  type ServerProviderUsageLimits,
-  type ServerProviderUsageWindow,
 } from "@t3tools/contracts";
 import type { ProviderAuthController } from "@t3tools/provider-core/server/auth";
 import type { ProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
+import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
+import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 import * as ProviderAuthFlow from "@t3tools/provider-core/server/providerAuthFlow";
 import type { ProviderAuthFlowContext } from "@t3tools/provider-core/server/providerAuthFlow";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { ZHARF_WALLET_OFF_CREDIT_ID, ZHARF_WALLET_ON_CREDIT_ID } from "@t3tools/shared/zharfPlan";
+import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
+import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
+import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as NodeOS from "node:os";
@@ -35,7 +41,34 @@ import { HttpClient } from "effect/http";
 import * as ServerConfig from "../config.ts";
 import * as Settings from "../serverSettings.ts";
 import { ZHARF_AGENTS, zharfAgent, zharfInstance } from "./ZharfAgents.ts";
+import {
+  needsModelTier,
+  parseZharfRefusal,
+  zharfRefusalCode,
+  zharfRefusalFailure,
+  zharfUsageLimits,
+} from "./ZharfPlan.ts";
 import * as ZharfPlatform from "./ZharfPlatform.ts";
+
+/** Every live Zharf agent's balance read: they share one key, so a change is read by all. */
+export interface BalanceChecks {
+  readonly add: (check: Effect.Effect<void>) => Effect.Effect<void, never, Scope.Scope>;
+  readonly refresh: Effect.Effect<void>;
+}
+
+export const makeBalanceChecks = (): BalanceChecks => {
+  const checks = new Set<Effect.Effect<void>>();
+  return {
+    add: (check) =>
+      Effect.acquireRelease(
+        Effect.sync(() => checks.add(check)),
+        () => Effect.sync(() => checks.delete(check)),
+      ).pipe(Effect.asVoid),
+    refresh: Effect.suspend(() =>
+      Effect.forEach([...checks], (check) => check, { concurrency: "unbounded", discard: true }),
+    ),
+  };
+};
 
 export class ZharfSignIn extends Context.Service<
   ZharfSignIn,
@@ -43,16 +76,32 @@ export class ZharfSignIn extends Context.Service<
     /** The shared sign-in, as the auth controller of one Zharf agent. */
     readonly auth: (instanceId: ProviderInstanceId) => ProviderAuthController | undefined;
     readonly platform: string;
+    readonly balances: BalanceChecks;
   }
 >()("t3/zharf/ZharfSignIn") {}
 
-const SIGN_IN_METHOD = {
+/**
+ * The two ways to pay, as in Claude Code: a Zharf account, whose plan pays first and the wallet
+ * only once «ادامه با کیف پول» is on, or an API key made by hand, always paid from the wallet.
+ * Clients name them by id in their own language.
+ */
+const ACCOUNT_METHOD = {
   id: "zharf",
-  name: "Sign in with Zharf",
+  name: "Zharf account",
   description:
-    "Approve the sign-in at platform.zharf.ai. The agents' work is paid from your Zharf balance.",
+    "Approve the sign-in at platform.zharf.ai. Your plan pays for the agents' work; the wallet pays only once you turn on Continue from wallet.",
   type: "agent" as const,
 };
+
+const API_KEY_METHOD = {
+  id: "zharf-api-key",
+  name: "API key",
+  description:
+    "Paste a key made at platform.zharf.ai/keys. Every call is paid from your wallet, plan or not.",
+  type: "credentials" as const,
+};
+
+const API_KEY_FIELD = "apiKey";
 
 /** The device name the key is listed under on the platform: "Zharf Code · <computer>". */
 const computerName = () =>
@@ -194,25 +243,76 @@ const make = Effect.gen(function* () {
         : "Could not save the Zharf sign-in. Try again.",
     });
 
+  /**
+   * Asks for a key made by hand and takes it once the platform accepts it, so a mistyped key is
+   * fixed in place. It is saved as the sign-in's key is: a secret, never in settings.json.
+   */
+  const pastedKey = Effect.fn("ZharfSignIn.pastedKey")(function* (
+    instanceId: ProviderInstanceId,
+    context: ProviderAuthFlowContext,
+  ) {
+    const accepted = yield* Deferred.make<string>();
+    const refuse = (detail: string) =>
+      new ProviderSetupError({ instanceId, operation: "respond", detail });
+    const respond = Effect.fn("ZharfSignIn.respondWithKey")(function* (
+      response: ProviderAuthResponse,
+    ) {
+      const key =
+        response.type === "credentials" ? (response.values[API_KEY_FIELD] ?? "").trim() : "";
+      if (!/^zk-\S+$/u.test(key)) {
+        return yield* refuse("Paste a Zharf API key. It starts with zk-.");
+      }
+      const balance = yield* ZharfPlatform.balance(platform, key).pipe(
+        Effect.provideService(HttpClient.HttpClient, httpClient),
+        Effect.mapError(setupError(instanceId, "respond")),
+      );
+      if (balance === null) {
+        return yield* refuse(
+          `The platform does not accept this key. Check it at ${platform}/keys.`,
+        );
+      }
+      yield* Deferred.succeed(accepted, key);
+    });
+    yield* context.setInteraction(
+      {
+        type: "credentials",
+        id: context.flowId,
+        fields: [{ name: API_KEY_FIELD, label: "Zharf API key", secret: true }],
+      },
+      respond,
+    );
+    return yield* Deferred.await(accepted);
+  });
+
+  const deviceKey = Effect.fn("ZharfSignIn.deviceKey")(function* (
+    context: ProviderAuthFlowContext,
+  ) {
+    const device = yield* ZharfPlatform.startDevice(platform, computerName());
+    yield* context.setInteraction({
+      type: "deviceCode",
+      id: context.flowId,
+      url: device.verification_uri_complete ?? device.verification_uri,
+      userCode: device.user_code,
+    });
+    return yield* ZharfPlatform.awaitDeviceKey(platform, device);
+  });
+
   const flows = new Map<ProviderInstanceId, ProviderAuthController>();
   for (const agent of ZHARF_AGENTS) {
     const controller = yield* ProviderAuthFlow.make({
       instanceId: agent.instanceId,
       // Both agents use the one key: signing in or out through one stops the other's sessions too.
       credentialBinding: { owner: "zharf-code", key: `zharf:${platform}` },
-      methods: Effect.succeed([SIGN_IN_METHOD]),
+      methods: Effect.succeed([ACCOUNT_METHOD, API_KEY_METHOD]),
+      defaultMethodId: ACCOUNT_METHOD.id,
       // The platform keeps a sign-in code for ten minutes.
       timeoutMs: 600_000,
       authenticate: Effect.fn("ZharfSignIn.authenticate")(
-        function* (_methodId: string, context: ProviderAuthFlowContext) {
-          const device = yield* ZharfPlatform.startDevice(platform, computerName());
-          yield* context.setInteraction({
-            type: "deviceCode",
-            id: context.flowId,
-            url: device.verification_uri_complete ?? device.verification_uri,
-            userCode: device.user_code,
-          });
-          const key = yield* ZharfPlatform.awaitDeviceKey(platform, device);
+        function* (methodId: string, context: ProviderAuthFlowContext) {
+          const key =
+            methodId === API_KEY_METHOD.id
+              ? yield* pastedKey(agent.instanceId, context)
+              : yield* deviceKey(context);
           yield* context.verifying;
           // The models are public; a failure here leaves the saved list as it was.
           const models = yield* ZharfPlatform.codingModels(platform).pipe(
@@ -228,7 +328,11 @@ const make = Effect.gen(function* () {
     flows.set(agent.instanceId, controller);
   }
 
-  return { auth: (instanceId) => flows.get(instanceId), platform } satisfies ZharfSignIn["Service"];
+  return {
+    auth: (instanceId) => flows.get(instanceId),
+    platform,
+    balances: makeBalanceChecks(),
+  } satisfies ZharfSignIn["Service"];
 });
 
 export const layer = Layer.effect(ZharfSignIn, make);
@@ -244,54 +348,14 @@ type KeyState =
   | { readonly kind: "refused" };
 
 const BALANCE_INTERVAL = "5 minutes";
-
-/**
- * A Zharf agent's usage: pay per use from the balance. A bar only for a key's spending limit,
- * or for an empty balance, which the app then treats like a spent subscription.
- */
-export const zharfUsageLimits = (
-  balance: ZharfPlatform.ZharfBalance,
-  checkedAt: string,
-  platform: string,
-): ServerProviderUsageLimits => {
-  const available = Number(balance.available);
-  const left = `${balance.available} ZHARF left`;
-  const windows: Array<ServerProviderUsageWindow> = [];
-  if (balance.key.spend_limit !== null) {
-    const limit = Number(balance.key.spend_limit);
-    const used = limit > 0 ? (Number(balance.key.spent) / limit) * 100 : 100;
-    windows.push({
-      id: "zharf-key-limit",
-      kind: "other",
-      label: `Key limit · ${left}`,
-      usedPercent: available <= 0 ? 100 : Math.min(100, Math.max(0, used)),
-    });
-  } else if (available <= 0) {
-    windows.push({
-      id: "zharf-balance",
-      kind: "other",
-      label: "Zharf balance · empty",
-      usedPercent: 100,
-    });
-  }
-  return {
-    checkedAt,
-    windows,
-    ...(windows.length === 0
-      ? {
-          unavailable: {
-            reason: "unsupported" as const,
-            message: `Pay per use from your Zharf balance: ${left}.`,
-          },
-        }
-      : {}),
-    externalUsage: { label: "Zharf wallet", url: `${platform}/wallet` },
-  };
-};
+/** After a turn, the balance is read again at most this often. */
+const TURN_REFRESH_MS = 15_000;
 
 /**
  * What a Zharf agent reports. Signed in when it holds a key the platform has not refused,
- * whatever the agent's own login says; its usage is the key's balance.
+ * whatever the agent's own login says. Its usage is the key's plan and wallet only: the agent's
+ * own usage (Codex records the platform's x-codex-* headers as rate limits) is left out, so the
+ * app never shows two accounts of one plan.
  */
 const withZharfAuth =
   (signedIn: boolean, platform: string, state: KeyState) =>
@@ -318,7 +382,8 @@ const withZharfAuth =
         ...snapshot.auth,
         status: "authenticated",
         type: "apiKey",
-        label: "Zharf",
+        label:
+          state.kind === "balance" && state.balance.key.client === null ? "Zharf API key" : "Zharf",
         endpoint: platform,
         canLogout: true,
       },
@@ -330,8 +395,60 @@ const withZharfAuth =
   };
 
 /**
- * Hands the Zharf agents the shared sign-in, and the sign-in and balance they report. Other
- * instances of the driver are left exactly as the driver made them.
+ * Shows a turn the platform refused for want of a plan or a wallet as what it was, read against
+ * the balance just after, instead of the agent's raw error. Other failures pass unchanged.
+ */
+const reviseRefusals = (
+  runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+  revise: (
+    failure: OrchestrationV2ProviderFailure,
+    model: string | undefined,
+  ) => Effect.Effect<OrchestrationV2ProviderFailure>,
+  afterTurn: Effect.Effect<void>,
+): ProviderAdapter.ProviderAdapterV2SessionRuntime => {
+  // The model each native thread last ran, so a refusal can be read against its plan tier.
+  const models = new Map<string, string>();
+  const reviseEvent = (
+    event: ProviderAdapter.ProviderAdapterV2Event,
+  ): Effect.Effect<ProviderAdapter.ProviderAdapterV2Event> => {
+    if (event.type !== "turn.terminal") return Effect.succeed(event);
+    if (event.status !== "failed") return Effect.as(afterTurn, event);
+    return afterTurn.pipe(
+      Effect.andThen(revise(event.failure, models.get(event.providerThreadId))),
+      Effect.map((failure) => ({ ...event, failure })),
+    );
+  };
+  const revised = (
+    events: Stream.Stream<
+      ProviderAdapter.ProviderAdapterV2Event,
+      ProviderAdapter.ProviderAdapterV2Error
+    >,
+  ) => Stream.mapEffect(events, reviseEvent);
+  return {
+    ...runtime,
+    events: revised(runtime.events),
+    ...(runtime.subscribeEvents
+      ? {
+          subscribeEvents: runtime.subscribeEvents.pipe(
+            Effect.map((subscription) => ({
+              ...subscription,
+              events: revised(subscription.events),
+            })),
+          ),
+        }
+      : {}),
+    startTurn: (input) =>
+      Effect.suspend(() => {
+        models.set(input.providerThread.id, input.modelSelection.model);
+        return runtime.startTurn(input);
+      }),
+  };
+};
+
+/**
+ * Hands the Zharf agents the shared sign-in, the sign-in and balance they report, refusals said
+ * plainly, and «ادامه با کیف پول». Other instances of the driver are left exactly as the driver
+ * made them.
  */
 export const withZharfSignIn = <Config, R, UsageR>(
   driver: ProviderDriver<Config, R, UsageR>,
@@ -343,6 +460,7 @@ export const withZharfSignIn = <Config, R, UsageR>(
     if (agent === undefined) return instance;
     const signIn = yield* ZharfSignIn;
     const http = yield* HttpClient.HttpClient;
+    const scope = yield* Scope.Scope;
     const key =
       input.environment.find((variable) => variable.name === agent.keyVariable)?.value ?? "";
     const signedIn = key.length > 0;
@@ -361,13 +479,68 @@ export const withZharfSignIn = <Config, R, UsageR>(
       Effect.catchCause((cause) => Effect.logDebug("Zharf balance not read", cause)),
     );
     if (signedIn) {
+      yield* signIn.balances.add(check);
       yield* check.pipe(Effect.repeat(Schedule.spaced(BALANCE_INTERVAL)), Effect.forkScoped);
     }
+    // Both agents' balances, read again; bounded, since a slow platform must not hold a turn.
+    const refreshBalances = signIn.balances.refresh.pipe(
+      Effect.timeout("8 seconds"),
+      Effect.ignore,
+    );
+    let lastTurnRefresh = Number.NEGATIVE_INFINITY;
+    const afterTurn = Effect.gen(function* () {
+      const now = yield* Clock.currentTimeMillis;
+      if (!signedIn || now - lastTurnRefresh < TURN_REFRESH_MS) return;
+      lastTurnRefresh = now;
+      yield* refreshBalances.pipe(Effect.forkIn(scope));
+    });
+    let tiers: Readonly<Record<string, string>> | undefined;
+    const modelTier = Effect.fn("withZharfSignIn.modelTier")(function* (model: string | undefined) {
+      if (model === undefined) return undefined;
+      tiers ??= yield* ZharfPlatform.planModels(signIn.platform).pipe(
+        Effect.timeout("5 seconds"),
+        Effect.provideService(HttpClient.HttpClient, http),
+        Effect.orElseSucceed(() => undefined),
+      );
+      return tiers === undefined ? undefined : (tiers[model] ?? null);
+    });
+    const revise = Effect.fn("withZharfSignIn.reviseRefusal")(function* (
+      failure: OrchestrationV2ProviderFailure,
+      model: string | undefined,
+    ) {
+      const refusal = parseZharfRefusal(failure, signIn.platform);
+      if (refusal === null || !signedIn) return failure;
+      yield* refreshBalances;
+      const current = yield* SubscriptionRef.get(state);
+      const balance = current.kind === "balance" ? current.balance : null;
+      const code = zharfRefusalCode({
+        refusal,
+        balance,
+        modelTier: needsModelTier(refusal) ? yield* modelTier(model) : undefined,
+      });
+      if (code === null) return failure;
+      return zharfRefusalFailure({ code, balance, now: yield* Clock.currentTimeMillis });
+    });
+    const toggleWallet = (on: boolean) =>
+      ZharfPlatform.setWalletAfterPlan(signIn.platform, key, on).pipe(
+        Effect.provideService(HttpClient.HttpClient, http),
+        Effect.andThen(refreshBalances),
+        Effect.as("reset" as const),
+        Effect.mapError(
+          (error) =>
+            new ProviderDriverError({
+              driver: agent.driver,
+              instanceId: input.instanceId,
+              detail: error.detail,
+              cause: error,
+            }),
+        ),
+      );
     const patch = <S extends ServerProvider>(snapshot: S) =>
       SubscriptionRef.get(state).pipe(
         Effect.map((current) => withZharfAuth(signedIn, signIn.platform, current)(snapshot)),
       );
-    const { snapshot } = instance;
+    const { snapshot, orchestrationAdapter } = instance;
     const auth = signIn.auth(input.instanceId);
     const patched: ProviderInstance = {
       ...instance,
@@ -397,6 +570,18 @@ export const withZharfSignIn = <Config, R, UsageR>(
               instance.snapshotForCwd!(cwd).pipe(Effect.flatMap(patch)),
           }
         : {}),
+      orchestrationAdapter: {
+        ...orchestrationAdapter,
+        openSession: (session) =>
+          orchestrationAdapter
+            .openSession(session)
+            .pipe(Effect.map((runtime) => reviseRefusals(runtime, revise, afterTurn))),
+      },
+      // A Zharf agent banks no reset credits; the request carries «ادامه با کیف پول» instead.
+      consumeResetCredit: (creditId) =>
+        creditId === ZHARF_WALLET_ON_CREDIT_ID || creditId === ZHARF_WALLET_OFF_CREDIT_ID
+          ? toggleWallet(creditId === ZHARF_WALLET_ON_CREDIT_ID)
+          : Effect.succeed("noCredit" as const),
     };
     return patched;
   }),

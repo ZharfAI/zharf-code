@@ -1,4 +1,5 @@
 import {
+  type OrchestrationV2ProviderFailure,
   ProviderDriverKind,
   ProviderInstanceId,
   type ProviderInstanceConfig,
@@ -7,7 +8,9 @@ import {
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { ProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
+import type { ProviderAdapterV2Event } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import { ZHARF_WALLET_OFF_CREDIT_ID, ZHARF_WALLET_ON_CREDIT_ID } from "@t3tools/shared/zharfPlan";
 import { it as effectIt } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -25,10 +28,13 @@ import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerSettingsModule from "../serverSettings.ts";
 import { ServerSettingsService } from "../serverSettings.ts";
 import { ZHARF_CLAUDE_INSTANCE_ID, ZHARF_CODEX_INSTANCE_ID } from "./ZharfAgents.ts";
+import { zharfUsageLimits } from "./ZharfPlan.ts";
 import * as ZharfSignIn from "./ZharfSignIn.ts";
 
 const PLATFORM = "http://platform.test";
 const KEY = "zk-test-key";
+/** A key made by hand on the platform's keys page, which the platform accepts. */
+const PASTED_KEY = "zk-pasted-key";
 
 const MODELS = [
   {
@@ -101,6 +107,18 @@ const fakePlatform = (requests: Array<string>, models: Array<unknown> = [...MODE
             : reply(200, { api_key: KEY });
         }
         if (path === "/v1/models") return reply(200, { data: models });
+        if (path === "/v1/balance") {
+          return request.headers.authorization === `Bearer ${PASTED_KEY}`
+            ? reply(200, {
+                currency: "ZHARF",
+                available: "5",
+                balance: "5",
+                key: { spent: "0", spend_limit: null, client: null },
+                plan: null,
+                wallet_after_plan: false,
+              })
+            : reply(401, { error: { code: "bad_key", message: "Invalid or revoked API key." } });
+        }
         return reply(404, {});
       }),
     ),
@@ -152,9 +170,12 @@ describe("seedZharfAgents", () => {
       });
       expect(codex?.driver).toBe("codex");
       expect((codex?.config as { setupMode?: string } | undefined)?.setupMode).toBe("existing");
-      expect((codex?.config as { launchArgs?: string } | undefined)?.launchArgs).toContain(
-        `model_providers.zharf.base_url="${PLATFORM}/v1"`,
-      );
+      const launchArgs = (codex?.config as { launchArgs?: string } | undefined)?.launchArgs;
+      expect(launchArgs).toContain(`model_providers.zharf.base_url="${PLATFORM}/v1"`);
+      // A refusal the plan or the wallet gives is said once, not after five tries; a dropped
+      // connection keeps Codex's own request retries.
+      expect(launchArgs).toContain("-c model_providers.zharf.stream_max_retries=1");
+      expect(launchArgs).not.toContain("request_max_retries");
       expect(variable(codex, "ZHARF_API_KEY")?.value).toBe("");
     }).pipe(Effect.provide(baseLayer())),
   );
@@ -289,6 +310,71 @@ describe("Sign in with Zharf", () => {
       Effect.scoped,
     );
   });
+
+  effectIt.live("offers an API key too, and saves only one the platform accepts", () => {
+    const requests: Array<string> = [];
+    return Effect.gen(function* () {
+      yield* ZharfSignIn.seedZharfAgents();
+      const auth = (yield* ZharfSignIn.ZharfSignIn).auth(ZHARF_CODEX_INSTANCE_ID)!;
+      const states = auth.subscribe(owner);
+      yield* auth.start(owner, Effect.void, "zharf-api-key");
+      const waiting = Option.getOrThrow(
+        yield* states.pipe(
+          Stream.filter((state) => state.phase === "waiting"),
+          Stream.runHead,
+          Effect.timeout("10 seconds"),
+        ),
+      );
+      expect(waiting.methods?.map((method) => [method.id, method.type])).toEqual([
+        ["zharf", "agent"],
+        ["zharf-api-key", "credentials"],
+      ]);
+      expect(waiting.interaction).toMatchObject({
+        type: "credentials",
+        fields: [{ name: "apiKey", secret: true }],
+      });
+      const respond = (apiKey: string) =>
+        auth.respond!(owner, {
+          instanceId: ZHARF_CODEX_INSTANCE_ID,
+          flowId: waiting.flowId!,
+          interactionId: waiting.interaction!.id,
+          response: { type: "credentials", values: { apiKey } },
+        });
+      // A wrong key is refused in place, so it can be fixed without starting again.
+      expect((yield* Effect.flip(respond("hello"))).detail).toBe(
+        "Paste a Zharf API key. It starts with zk-.",
+      );
+      expect((yield* Effect.flip(respond("zk-revoked"))).detail).toBe(
+        `The platform does not accept this key. Check it at ${PLATFORM}/keys.`,
+      );
+      expect(variable((yield* instances)[ZHARF_CODEX_INSTANCE_ID], "ZHARF_API_KEY")?.value).toBe(
+        "",
+      );
+      yield* respond(`  ${PASTED_KEY}\n`);
+      const done = yield* states.pipe(
+        Stream.filter((state) => state.phase === "succeeded" || state.phase === "failed"),
+        Stream.runHead,
+        Effect.timeout("10 seconds"),
+      );
+      expect(Option.getOrThrow(done).phase).toBe("succeeded");
+      const signedIn = yield* instances;
+      for (const [id, name] of [
+        [ZHARF_CLAUDE_INSTANCE_ID, "ANTHROPIC_AUTH_TOKEN"],
+        [ZHARF_CODEX_INSTANCE_ID, "ZHARF_API_KEY"],
+      ] as const) {
+        expect(variable(signedIn[id], name)).toMatchObject({ value: PASTED_KEY, sensitive: true });
+      }
+      expect(requests).not.toContain("POST /api/cli/device");
+    }).pipe(
+      Effect.provide(
+        ZharfSignIn.layer.pipe(
+          Layer.provideMerge(baseLayer()),
+          Layer.provide(fakePlatform(requests)),
+        ),
+      ),
+      Effect.scoped,
+    );
+  });
 });
 
 describe("the key on disk", () => {
@@ -379,7 +465,14 @@ describe("withZharfSignIn", () => {
     instanceId: ZHARF_CLAUDE_INSTANCE_ID,
     auth: { status: "unauthenticated" },
     setup: { canAuthenticate: false, canInstall: true },
+    // What the driver itself reports: Codex records the platform's x-codex-* headers as these.
+    usageLimits: {
+      checkedAt: "2026-12-09T10:00:00.000Z",
+      windows: [{ id: "primary", kind: "monthly", label: "Monthly", usedPercent: 25 }],
+    },
   } as unknown as ServerProvider;
+  /** What the agent's session reports, turn by turn. */
+  let sessionEvents: Array<ProviderAdapterV2Event> = [];
   const driver: ProviderDriver<unknown> = {
     driverKind: ProviderDriverKind.make("claudeAgent"),
     metadata: { displayName: "Claude" },
@@ -393,6 +486,13 @@ describe("withZharfSignIn", () => {
           refresh: Effect.succeed({ ...provider, instanceId: input.instanceId }),
           streamChanges: Stream.empty,
         },
+        orchestrationAdapter: {
+          openSession: () =>
+            Effect.succeed({
+              events: Stream.fromIterable(sessionEvents),
+              startTurn: () => Effect.void,
+            }),
+        },
       } as unknown as ProviderInstance),
   };
   const wrapped = ZharfSignIn.withZharfSignIn(driver);
@@ -404,29 +504,62 @@ describe("withZharfSignIn", () => {
       config: {},
       environment: [{ name: "ANTHROPIC_AUTH_TOKEN", value: key, sensitive: key !== "" }],
     });
-  const signInService = Layer.succeed(ZharfSignIn.ZharfSignIn, {
+  const signInService = Layer.sync(ZharfSignIn.ZharfSignIn, () => ({
     auth: () => undefined,
     platform: PLATFORM,
-  });
-  /** The platform's GET /v1/balance, answering with `reply` (a status and a body). */
-  const balanceService = (reply: { status: number; body?: unknown }) =>
+    balances: ZharfSignIn.makeBalanceChecks(),
+  }));
+
+  interface FakePlatform {
+    balance: { status: number; body?: unknown };
+    readonly switches: Array<unknown>;
+  }
+  /** The platform's GET /v1/balance (`balance`), PUT /v1/plan/tools and GET /api/plans. */
+  const platformService = (platform: FakePlatform) =>
     Layer.mergeAll(
       signInService,
       Layer.succeed(
         HttpClient.HttpClient,
         HttpClient.make((request) =>
-          Effect.sync(() =>
-            HttpClientResponse.fromWeb(
-              request,
-              new Response(JSON.stringify(reply.body ?? {}), {
-                status: new URL(request.url).pathname === "/v1/balance" ? reply.status : 404,
-                headers: { "content-type": "application/json" },
-              }),
-            ),
-          ),
+          Effect.sync(() => {
+            const path = new URL(request.url).pathname;
+            const reply = (status: number, body: unknown) =>
+              HttpClientResponse.fromWeb(
+                request,
+                new Response(JSON.stringify(body ?? {}), {
+                  status,
+                  headers: { "content-type": "application/json" },
+                }),
+              );
+            if (path === "/v1/balance")
+              return reply(platform.balance.status, platform.balance.body);
+            if (path === "/v1/plan/tools" && request.method === "PUT") {
+              const body =
+                request.body._tag === "Uint8Array"
+                  ? (JSON.parse(new TextDecoder().decode(request.body.body)) as {
+                      wallet_after_plan: boolean;
+                    })
+                  : undefined;
+              platform.switches.push(body);
+              platform.balance = {
+                ...platform.balance,
+                body: {
+                  ...(platform.balance.body as object),
+                  wallet_after_plan: body?.wallet_after_plan,
+                },
+              };
+              return reply(200, body);
+            }
+            if (path === "/api/plans") {
+              return reply(200, { on: true, models: { "glm-5.1": "everyday" } });
+            }
+            return reply(404, {});
+          }),
         ),
       ),
     );
+  const balanceService = (balance: { status: number; body?: unknown }) =>
+    platformService({ balance, switches: [] });
   const unlimited = {
     status: 200,
     body: {
@@ -434,6 +567,30 @@ describe("withZharfSignIn", () => {
       available: "25",
       balance: "25",
       key: { spent: "0", spend_limit: null },
+    },
+  };
+  const withPlan = {
+    status: 200,
+    body: {
+      currency: "ZHARF",
+      available: "12",
+      balance: "12",
+      key: { spent: "84.5", spend_limit: null, client: "zharf-code" },
+      plan: {
+        id: "plus",
+        name: "پلاس",
+        kind: "paid",
+        size: null,
+        covers_key: true,
+        tiers: ["fast", "everyday", "advanced"],
+        allowance: "450",
+        spent: "450",
+        left: "0",
+        starts_at: "2026-12-01T00:00:00.000Z",
+        ends_at: "2026-12-31T00:00:00.000Z",
+        today: null,
+      },
+      wallet_after_plan: false,
     },
   };
 
@@ -464,6 +621,45 @@ describe("withZharfSignIn", () => {
     }).pipe(Effect.provide(balanceService(unlimited)), Effect.scoped),
   );
 
+  effectIt.effect(
+    "shows the plan and the wallet, and never the agent's own usage beside them",
+    () =>
+      Effect.gen(function* () {
+        const signedIn = yield* (yield* create(ZHARF_CLAUDE_INSTANCE_ID, KEY)).snapshot.refresh;
+        expect(signedIn.usageLimits?.windows.map((window) => window.id)).toEqual(["zharf-plan"]);
+        expect(signedIn.usageLimits?.wallet).toEqual({
+          available: "12",
+          unit: "ZHARF",
+          plan: "پلاس",
+          paysAfterLimits: false,
+        });
+      }).pipe(Effect.provide(balanceService(withPlan)), Effect.scoped),
+  );
+
+  effectIt.effect("names an API key's sign-in, which the wallet pays for", () =>
+    Effect.gen(function* () {
+      const signedIn = yield* (yield* create(ZHARF_CLAUDE_INSTANCE_ID, KEY)).snapshot.refresh;
+      expect(signedIn.auth.label).toBe("Zharf API key");
+      expect(signedIn.usageLimits?.wallet).toEqual({
+        available: "12",
+        unit: "ZHARF",
+        apiKey: true,
+      });
+    }).pipe(
+      Effect.provide(
+        balanceService({
+          status: 200,
+          body: {
+            ...withPlan.body,
+            key: { spent: "1", spend_limit: null, client: null },
+            plan: { ...withPlan.body.plan, covers_key: false },
+          },
+        }),
+      ),
+      Effect.scoped,
+    ),
+  );
+
   effectIt.effect("shows a key's spending limit, and an empty balance as spent", () =>
     Effect.gen(function* () {
       const limited = yield* (yield* create(ZHARF_CLAUDE_INSTANCE_ID, KEY)).snapshot.refresh;
@@ -476,7 +672,7 @@ describe("withZharfSignIn", () => {
         },
       ]);
       expect(
-        ZharfSignIn.zharfUsageLimits(
+        zharfUsageLimits(
           {
             currency: "ZHARF",
             available: "0",
@@ -505,6 +701,79 @@ describe("withZharfSignIn", () => {
     ),
   );
 
+  const terminal = (failure: OrchestrationV2ProviderFailure | null) =>
+    ({
+      type: "turn.terminal",
+      driver: "claudeAgent",
+      providerThreadId: "provider-thread-1",
+      providerTurnId: "provider-turn-1",
+      runOrdinal: 1,
+      threadDisposition: "reusable",
+      ...(failure === null
+        ? { status: "completed", failure: null }
+        : { status: "failed", failureItemOrdinal: 1, failure }),
+    }) as unknown as ProviderAdapterV2Event;
+  const failureOf = (event: ProviderAdapterV2Event | undefined) =>
+    event?.type === "turn.terminal" ? event.failure : undefined;
+
+  effectIt.effect("says plainly why the platform refused a turn, once its balance is read", () =>
+    Effect.gen(function* () {
+      const overloaded = {
+        class: "provider_error" as const,
+        message: "Claude API is overloaded (529). Try again shortly.",
+        code: "api_error_529",
+        retryable: true,
+      };
+      sessionEvents = [
+        terminal({
+          class: "provider_error",
+          message: `unexpected status 402 Payment Required: Your plan's allowance for this month is used up. Take a bigger plan at platform.zharf.ai/plans., url: ${PLATFORM}/v1/responses`,
+          code: "responseTooManyFailedAttempts",
+          retryable: null,
+        }),
+        terminal(overloaded),
+        terminal(null),
+      ];
+      const instance = yield* create(ZHARF_CLAUDE_INSTANCE_ID, KEY);
+      const runtime = yield* instance.orchestrationAdapter.openSession(
+        {} as Parameters<typeof instance.orchestrationAdapter.openSession>[0],
+      );
+      const [refused, other, completed] = Array.from(yield* Stream.runCollect(runtime.events));
+      expect(failureOf(refused)).toEqual({
+        class: "usage_limit",
+        code: "zharf_plan_allowance_used",
+        message:
+          "Your Zharf plan's allowance for this period is used up. Continue from your wallet, or take a bigger plan.",
+        retryable: false,
+        resetAt: "2026-12-31T00:00:00.000Z",
+      });
+      expect(failureOf(other)).toEqual(overloaded);
+      expect(completed).toEqual(terminal(null));
+    }).pipe(Effect.provide(balanceService(withPlan)), Effect.scoped),
+  );
+
+  effectIt.effect("turns «ادامه با کیف پول» on and off with the agent's own key", () => {
+    const platform: FakePlatform = { balance: withPlan, switches: [] };
+    return Effect.gen(function* () {
+      const instance = yield* create(ZHARF_CLAUDE_INSTANCE_ID, KEY);
+      yield* instance.snapshot.refresh;
+      expect(yield* instance.consumeResetCredit!(ZHARF_WALLET_ON_CREDIT_ID)).toBe("reset");
+      expect(platform.switches).toEqual([{ wallet_after_plan: true }]);
+      // The balance is read again at once, so the app shows the switch on.
+      const on = yield* instance.snapshot.getSnapshot;
+      expect(on.usageLimits?.wallet?.paysAfterLimits).toBe(true);
+      expect(yield* instance.consumeResetCredit!(ZHARF_WALLET_OFF_CREDIT_ID)).toBe("reset");
+      expect(platform.switches).toEqual([
+        { wallet_after_plan: true },
+        { wallet_after_plan: false },
+      ]);
+      expect((yield* instance.snapshot.getSnapshot).usageLimits?.wallet?.paysAfterLimits).toBe(
+        false,
+      );
+      expect(yield* instance.consumeResetCredit!("weekly")).toBe("noCredit");
+    }).pipe(Effect.provide(platformService(platform)), Effect.scoped);
+  });
+
   effectIt.effect("asks for a new sign-in when the platform refuses the key", () =>
     Effect.gen(function* () {
       const refused = yield* (yield* create(ZHARF_CLAUDE_INSTANCE_ID, KEY)).snapshot.refresh;
@@ -529,6 +798,7 @@ describe("withZharfSignIn", () => {
       const other = yield* (yield* create(ProviderInstanceId.make("claudeAgent"), "")).snapshot
         .getSnapshot;
       expect(other.setup).toEqual({ canAuthenticate: false, canInstall: true });
+      expect(other.usageLimits).toEqual(provider.usageLimits);
     }).pipe(Effect.provide(balanceService(unlimited)), Effect.scoped),
   );
 });

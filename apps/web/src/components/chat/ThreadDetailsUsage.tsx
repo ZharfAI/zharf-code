@@ -2,6 +2,7 @@ import type {
   ProviderInstanceId,
   ServerProvider,
   ServerProviderUsageLimits,
+  ServerProviderUsageWallet,
   ServerProviderUsageWindow,
   UsageLimitSourceSnapshots,
 } from "@t3tools/contracts";
@@ -24,6 +25,7 @@ import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { zharfPayer, zharfWalletAmount, zharfWindowLabel } from "../../zharf/zharfPlanCopy";
 import { formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
@@ -100,19 +102,57 @@ function InstanceRows({
   const gt = useGT();
   const m = useMessages();
   const notice = limitsNotice(limits, m);
+  const wallet = limits.wallet ? <WalletRow wallet={limits.wallet} /> : null;
   if (notice) {
     return (
-      <UsageRow
-        label={gt("Limits", { $context: "usage limits row label" })}
-        fill={null}
-        tone={null}
-        value={gt("Unavailable")}
-        tooltip={<span className="text-foreground">{notice}</span>}
-        opensUsage
-      />
+      wallet ?? (
+        <UsageRow
+          label={gt("Limits", { $context: "usage limits row label" })}
+          fill={null}
+          tone={null}
+          value={gt("Unavailable")}
+          tooltip={<span className="text-foreground">{notice}</span>}
+          opensUsage
+        />
+      )
     );
   }
-  return limits.windows.map((window) => <LimitRow key={window.id} window={window} now={now} />);
+  return (
+    <>
+      {limits.windows.map((window) => (
+        <LimitRow key={window.id} window={window} now={now} />
+      ))}
+      {wallet}
+    </>
+  );
+}
+
+/** Prepaid credit beside the windows (a Zharf wallet): what it holds and who pays first. */
+function WalletRow({ wallet }: { readonly wallet: ServerProviderUsageWallet }) {
+  const gt = useGT();
+  const m = useMessages();
+  const amount = gt("{amount} ZHARF", { amount: zharfWalletAmount(wallet) });
+  return (
+    <UsageRow
+      label={gt("Wallet", { $context: "a Zharf account's prepaid balance" })}
+      fill={null}
+      tone={null}
+      value={amount}
+      opensUsage
+      tooltip={
+        <>
+          <span className="text-foreground">{zharfPayer(wallet, m)}</span>
+          {wallet.paysAfterLimits !== undefined ? (
+            <span className="text-muted-foreground">
+              {wallet.paysAfterLimits
+                ? gt("Continue from wallet: on")
+                : gt("Continue from wallet: off")}
+            </span>
+          ) : null}
+        </>
+      }
+    />
+  );
 }
 
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
@@ -198,9 +238,10 @@ function LimitRow({
   const pace = paceOf(window, now);
   const timeLeft = paceRemainingPercent(window, now);
   const resetsAt = window.resetsAt ? Date.parse(window.resetsAt) : Number.NaN;
+  const label = zharfWindowLabel(window, m) ?? window.label;
   return (
     <UsageRow
-      label={window.label}
+      label={label}
       fill={left}
       tone={limitTone(left)}
       tick={timeLeft}
@@ -209,9 +250,7 @@ function LimitRow({
       opensUsage
       tooltip={
         <>
-          <span className="text-foreground">
-            {gt("{label}: {left}% left", { label: window.label, left })}
-          </span>
+          <span className="text-foreground">{gt("{label}: {left}% left", { label, left })}</span>
           {accountLabel ? <span className="text-muted-foreground">{accountLabel}</span> : null}
           {pace && timeLeft !== null ? (
             <span className="text-muted-foreground">
