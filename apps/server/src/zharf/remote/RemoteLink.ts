@@ -49,7 +49,10 @@ export interface RemoteLinkOptions {
   readonly refusedMs?: number;
 }
 
+/** Frames are batched up to this many bytes a post. */
 const POST_BYTES = 900 * 1024;
+/** The platform takes a post of up to 4 MB: a frame bigger than this is a bug, dropped with a log. */
+const FRAME_MAX_BYTES = 3 * 1024 * 1024;
 
 const defaultBackoff = (attempt: number) => Math.min(30_000, 1000 * 2 ** Math.min(attempt, 5)) * (0.75 + Math.random() * 0.5);
 
@@ -249,11 +252,17 @@ export class RemoteLink {
         const batch: unknown[] = [];
         let bytes = 0;
         while (this.queue.length > 0) {
-          const size = JSON.stringify(this.queue[0]).length;
+          const size = Buffer.byteLength(JSON.stringify(this.queue[0]), "utf8");
+          if (size > FRAME_MAX_BYTES) {
+            this.options.log?.("remote control: a frame too big to send was dropped", { bytes: size });
+            this.queue.shift();
+            continue;
+          }
           if (batch.length > 0 && (bytes + size > POST_BYTES || batch.length >= 200)) break;
           batch.push(this.queue.shift());
           bytes += size;
         }
+        if (batch.length === 0) continue;
         try {
           const response = await this.fetch(`${this.options.baseUrl}/api/remote/host/send`, {
             method: "POST",
@@ -265,6 +274,10 @@ export class RemoteLink {
           if (!response.ok) {
             this.options.log?.("remote control: the platform refused a post", { status: response.status });
             if (response.status === 409) this.stream?.abort();
+          } else {
+            // What the platform could not take (too big, a bad id) is said, so it is never lost quietly.
+            const answer = (await response.json().catch(() => null)) as { rejected?: number } | null;
+            if (answer?.rejected) this.options.log?.("remote control: the platform left out some of what was sent", { rejected: answer.rejected });
           }
         } catch (error) {
           if (this.stopper.signal.aborted) return;

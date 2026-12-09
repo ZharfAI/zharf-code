@@ -2,7 +2,7 @@ import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import { RemoteBridge, RemoteRefusal, type BridgePorts } from "./RemoteBridge.ts";
-import { hunksOf, itemOf, providerDecision, requestOf, sessionStatus } from "./RemoteMapping.ts";
+import { bytesOf, DIFF_BYTES, filesOf, hunksOf, itemOf, itemsOf, providerDecision, requestOf, sessionStatus } from "./RemoteMapping.ts";
 
 const at = "2026-12-09T10:00:00.000Z";
 
@@ -135,7 +135,62 @@ describe("RemoteMapping", () => {
   });
 });
 
+describe("RemoteMapping sizes", () => {
+  it("keeps a snapshot under its byte budget, newest first, and says more came before", () => {
+    const items = Array.from({ length: 50 }, (_, index) => turnItem(`i${index + 1}`, "assistant_message", { text: "ش".repeat(10_000), streaming: false }));
+    const { items: shown, more_before } = itemsOf(items, 100, 100 * 1024);
+    expect(more_before).toBe(true);
+    expect(bytesOf(shown)).toBeLessThan(100 * 1024);
+    expect(shown.at(-1)!.id).toBe("i50");
+  });
+
+  it("cuts a huge diff by bytes and marks it", () => {
+    const diff = `@@ -1,1 +1,4000 @@\n${Array.from({ length: 4000 }, (_, index) => `+line ${index} ${"x".repeat(80)}`).join("\n")}`;
+    const [file] = filesOf(turnItem("i1", "file_change", { fileName: "big.ts", diffStr: diff }) as never) as any[];
+    expect(file.truncated).toBe(true);
+    expect(bytesOf(file)).toBeLessThan(DIFF_BYTES + 8 * 1024);
+  });
+
+  it("leaves secrets, links and sign-ins to the person at the computer", () => {
+    for (const request of [
+      { userOnly: true, kind: "permission" },
+      { userOnly: false, kind: "auth_refresh" },
+      { userOnly: false, kind: "mcp-elicitation" },
+    ]) {
+      const shown = requestOf({ sessionId: "t1", request: { id: "r", kind: request.kind, createdAt: at } as never, items: [], userOnly: request.userOnly }) as any;
+      expect(shown).toMatchObject({ kind: "other", title_fa: "روی کامپیوتر جواب دهید", options: [] });
+    }
+  });
+});
+
 describe("RemoteBridge", () => {
+  it("holds a watch that comes before the thread list, then starts it", () => {
+    const sent: any[] = [];
+    const replies: any[] = [];
+    const threads: string[] = [];
+    let emit: ((item: any) => void) | null = null;
+    const bridge = new RemoteBridge({
+      subscribeShell: (onItem) => {
+        emit = onItem;
+        return () => {};
+      },
+      subscribeThread: (threadId) => {
+        threads.push(threadId);
+        return () => {};
+      },
+      subscribeProviders: () => () => {},
+      projection: async () => ({ runtimeRequests: [], turnItems: [] }) as never,
+      act: async () => ({}),
+      log: () => {},
+    });
+    bridge.start({ isOnline: true, send: (frame) => sent.push(frame), reply: (id, result) => replies.push({ id, ...result }) });
+    bridge.onCommand({ id: "c1", kind: "watch", watch_id: "w1", session_id: "t1" });
+    expect(replies).toEqual([]);
+    emit!(snapshot([shell("t1")]));
+    expect(threads).toEqual(["t1"]);
+    expect(replies.at(-1)).toMatchObject({ id: "c1", ok: true });
+  });
+
   it("sends the whole state at hello, and each change after", async () => {
     const { bridge, sent, shell: emit } = harness();
     emit(snapshot([shell("t1")]));

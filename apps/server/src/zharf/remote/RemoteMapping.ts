@@ -18,6 +18,12 @@ export type RemoteObject = Record<string, unknown>;
 export const TEXT_MAX = 64 * 1024;
 export const OUTPUT_MAX = 8 * 1024;
 export const SUMMARY_MAX = 200;
+/** A diff's lines, in bytes: an item or a request stays well under the platform's 64 KB an object. */
+export const DIFF_BYTES = 16 * 1024;
+/** A snapshot of a transcript, in bytes: the newest items that fit, so one post stays under 1 MB. */
+export const SNAPSHOT_BYTES = 700 * 1024;
+
+export const bytesOf = (value: unknown): number => Buffer.byteLength(JSON.stringify(value), "utf8");
 /** The modes a remote client may pick: never full access (docs/remote-control.md, Safety). */
 export const REMOTE_RUNTIME_MODES = ["approval-required", "auto-accept-edits", "auto"] as const;
 
@@ -145,20 +151,32 @@ export function filesOf(item: FileChangeItem): RemoteObject[] {
           },
         ]
       : [];
-  // A diff too long for a phone is cut by lines; the computer keeps all of it.
-  let budget = 2000;
-  const kept = hunks.map((hunk) => {
-    const lines = hunk.lines.slice(0, Math.max(0, budget));
-    budget -= lines.length;
-    return { header: hunk.header, lines: lines.map((line) => ({ op: line.op, text: line.text.slice(0, 2000) })) };
-  });
+  // A diff too long for a phone is cut; the computer keeps all of it.
+  let budget = DIFF_BYTES;
+  let truncated = false;
+  const kept: Hunk[] = [];
+  for (const hunk of hunks) {
+    const lines: Hunk["lines"] = [];
+    for (const line of hunk.lines) {
+      const text = line.text.length > 500 ? `${line.text.slice(0, 500)}…` : line.text;
+      const size = Buffer.byteLength(text, "utf8") + 16;
+      if (size > budget) {
+        truncated = true;
+        break;
+      }
+      budget -= size;
+      lines.push({ op: line.op, text });
+    }
+    if (lines.length > 0 || hunk.header) kept.push({ header: hunk.header, lines });
+    if (truncated) break;
+  }
   return [
     {
       path: first?.path ?? item.fileName,
       change: fileChange(first?.operation),
       ...(first?.oldPath ? { old_path: first.oldPath } : {}),
-      hunks: kept.filter((hunk) => hunk.lines.length > 0 || hunk.header),
-      truncated: budget < 0 || kept.some((hunk, index) => hunk.lines.length < (hunks[index]?.lines.length ?? 0)),
+      hunks: kept,
+      truncated,
     },
   ];
 }
@@ -238,13 +256,27 @@ export function itemOf(item: OrchestrationV2TurnItem): RemoteObject | null {
 }
 
 /** A thread's transcript as a remote screen shows it: in order, the last `limit` entries. */
-export function itemsOf(turnItems: ReadonlyArray<OrchestrationV2TurnItem>, limit: number): { items: RemoteObject[]; more_before: boolean } {
+export function itemsOf(
+  turnItems: ReadonlyArray<OrchestrationV2TurnItem>,
+  limit: number,
+  budgetBytes = SNAPSHOT_BYTES,
+): { items: RemoteObject[]; more_before: boolean } {
   const shown = [...turnItems]
     .filter((item) => item.parentItemId === null)
     .sort((a, b) => a.ordinal - b.ordinal)
     .map(itemOf)
     .filter((item): item is RemoteObject => item !== null);
-  return { items: shown.slice(-limit), more_before: shown.length > limit };
+  // The newest first, until the count or the bytes run out; then back in order.
+  const items: RemoteObject[] = [];
+  let budget = budgetBytes;
+  for (let index = shown.length - 1; index >= 0 && items.length < limit; index -= 1) {
+    const size = bytesOf(shown[index]);
+    if (size > budget && items.length > 0) break;
+    budget -= size;
+    items.push(shown[index]!);
+  }
+  items.reverse();
+  return { items, more_before: items.length < shown.length };
 }
 
 // ── Requests ─────────────────────────────────────────────────────────────────────────────────
@@ -273,6 +305,9 @@ const TITLES: Record<string, { title: string; title_fa: string }> = {
   question: { title: "A question", title_fa: "ایجنت سؤال دارد" },
 };
 
+/** Request kinds a remote client may answer; the rest (sign-ins, tool calls) wait for the computer. */
+const answerableKinds = new Set(["command", "file-read", "file-change", "permission", "user_input"]);
+
 const requestKind = (kind: string): string =>
   kind === "user_input" ? "question" : ["command", "file-change", "file-read", "permission"].includes(kind) ? kind : "other";
 
@@ -284,8 +319,23 @@ export function requestOf(input: {
   readonly sessionId: string;
   readonly request: Pick<OrchestrationV2RuntimeRequest, "id" | "kind" | "createdAt">;
   readonly items: ReadonlyArray<OrchestrationV2TurnItem>;
+  /** Secrets and links: only the person at the computer answers them. */
+  readonly userOnly?: boolean;
 }): RemoteObject | null {
   const { request } = input;
+  if (input.userOnly || !answerableKinds.has(request.kind)) {
+    return {
+      id: request.id,
+      session_id: input.sessionId,
+      kind: "other",
+      title: "Answer on the computer",
+      title_fa: "روی کامپیوتر جواب دهید",
+      summary: "",
+      options: [],
+      questions: null,
+      created_at: iso(request.createdAt),
+    };
+  }
   const item = input.items.find(
     (candidate): candidate is ApprovalItem | QuestionItem =>
       (candidate.type === "approval_request" || candidate.type === "user_input_request") && candidate.requestId === request.id,

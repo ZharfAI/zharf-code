@@ -48,6 +48,8 @@ export interface BridgeOutput {
 }
 
 const SNAPSHOT_ITEMS = 100;
+/** The platform hears of this computer's most recent sessions, not every one it ever had. */
+const SESSIONS_SHOWN = 500;
 /** Streaming answers come again whole many times a second: one frame per watch this often. */
 const ITEM_FLUSH_MS = 150;
 
@@ -75,6 +77,9 @@ export class RemoteBridge {
   private watches = new Map<string, Watch>();
   private stops: (() => void)[] = [];
   private loadingRequests = new Set<string>();
+  /** Until the first thread list arrives, a watch cannot tell a session from none: it waits. */
+  private listed = false;
+  private waitingWatches: RemoteCommand[] = [];
 
   constructor(ports: BridgePorts) {
     this.ports = ports;
@@ -116,13 +121,17 @@ export class RemoteBridge {
   }
 
   private sendState(): void {
+    const recent = [...this.sessions.values()]
+      .sort((a, b) => String(b.updated_at ?? "").localeCompare(String(a.updated_at ?? "")))
+      .slice(0, SESSIONS_SHOWN);
+    const shown = new Set(recent.map((session) => session.id));
     this.out()?.send({
       t: "state",
       full: true,
       agents: this.agents,
       projects: [...this.projects.values()],
-      sessions: [...this.sessions.values()],
-      requests: [...this.requests.values()],
+      sessions: recent,
+      requests: [...this.requests.values()].filter((request) => shown.has(request.session_id)),
     });
   }
 
@@ -137,6 +146,7 @@ export class RemoteBridge {
         this.watch(command);
         return;
       case "unwatch":
+        this.waitingWatches = this.waitingWatches.filter((waiting) => waiting.watch_id !== command.watch_id);
         if (typeof command.watch_id === "string") this.endWatch(command.watch_id);
         else for (const [id, watch] of this.watches) if (watch.sessionId === command.session_id) this.endWatch(id);
         return;
@@ -176,6 +186,8 @@ export class RemoteBridge {
           if (this.shells.get(sessionId)?.pendingRuntimeRequest?.id !== id) this.requests.delete(id);
         }
         this.sendState();
+        this.listed = true;
+        for (const waiting of this.waitingWatches.splice(0)) this.watch(waiting);
         return;
       }
       case "project.updated":
@@ -248,7 +260,7 @@ export class RemoteBridge {
       const summary = this.shells.get(threadId)?.pendingRuntimeRequest;
       const source = runtime ?? summary;
       if (!source) return;
-      const request = requestOf({ sessionId: threadId, request: source, items: projection.turnItems });
+      const request = requestOf({ sessionId: threadId, request: source, items: projection.turnItems, userOnly: summary?.userOnly === true });
       if (!request) return;
       this.requests.set(requestId, request);
       this.out()?.send({ t: "state", upsert: { requests: [request] } });
@@ -273,6 +285,10 @@ export class RemoteBridge {
     const sessionId = command.session_id;
     if (typeof watchId !== "string" || typeof sessionId !== "string") {
       this.out()?.reply(command.id, { ok: false, error: { code: "bad_command", message: "watch needs watch_id and session_id.", message_fa: "فرمان ناقص است." } });
+      return;
+    }
+    if (!this.listed) {
+      this.waitingWatches.push(command);
       return;
     }
     if (!this.sessions.has(sessionId)) {
@@ -334,6 +350,7 @@ export class RemoteBridge {
   }
 
   private endWatches(): void {
+    this.waitingWatches = [];
     for (const id of [...this.watches.keys()]) this.endWatch(id);
   }
 

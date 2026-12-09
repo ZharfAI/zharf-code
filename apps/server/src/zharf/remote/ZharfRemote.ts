@@ -63,6 +63,15 @@ const whenReady = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     return yield* startup.enqueueCommand(Effect.provide(effect, context));
   });
 
+/** Request kinds a remote client may answer (RemoteMapping.ts shows the rest as «روی کامپیوتر جواب دهید»). */
+const REMOTE_REQUEST_KINDS = new Set(["command", "file-read", "file-change", "permission", "user_input"]);
+
+/** A UUID-shaped id that is always the same for the same client id. */
+const idFrom = (clientId: string): string => {
+  const hex = NodeCrypto.createHash("sha256").update(`zharf-remote:${clientId}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+};
+
 const refuse = (code: string, message: string, messageFa: string) => Effect.fail(new RemoteRefusal(code, message, messageFa));
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -125,7 +134,8 @@ const act = Effect.fn("ZharfRemote.act")(function* (command: RemoteCommand, shel
       if (!agent.models.some((candidate) => candidate.slug === model)) {
         return yield* refuse("agent_unavailable", "That model is not offered by this agent.", "این ایجنت این مدل را ندارد.");
       }
-      const threadId = ThreadId.make(NodeCrypto.randomUUID());
+      // From the client's id, so a resend that reaches the computer names the same thread.
+      const threadId = ThreadId.make(idFrom(clientId));
       const workspaceStrategy = { type: "root" as const };
       const launches = yield* ThreadLaunchService.ThreadLaunchService;
       yield* whenReady(
@@ -153,8 +163,14 @@ const act = Effect.fn("ZharfRemote.act")(function* (command: RemoteCommand, shel
     case "respond": {
       if (!shell) return yield* refuse("session_not_found", "No such session on this computer.", "این سشن روی این کامپیوتر پیدا نشد.");
       const requestId = text(command.request_id);
-      if (!requestId || shell.pendingRuntimeRequest?.id !== requestId) {
+      const pending = shell.pendingRuntimeRequest;
+      if (!requestId || pending?.id !== requestId) {
+        // A resend of an answer already given: done, as the first one was.
+        if (yield* threads.hasReceipt(commandId)) return {};
         return yield* refuse("request_not_pending", "That request was already answered.", "به این درخواست قبلاً جواب داده شده است.");
+      }
+      if (pending.userOnly === true || !REMOTE_REQUEST_KINDS.has(pending.kind)) {
+        return yield* refuse("answer_on_computer", "This request can only be answered on the computer.", "به این درخواست فقط روی خود کامپیوتر می‌شود جواب داد.");
       }
       const answers = typeof command.answers === "object" && command.answers !== null ? (command.answers as Record<string, unknown>) : undefined;
       const decision = answers ? null : providerDecision(text(command.decision));
