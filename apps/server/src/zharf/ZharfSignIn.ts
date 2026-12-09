@@ -160,7 +160,7 @@ export const seedZharfAgents = Effect.fn("ZharfSignIn.seedZharfAgents")(function
 });
 
 /** Writes the key (null: signs out) and, when given, the models into every Zharf agent. */
-const save = Effect.fn("ZharfSignIn.save")(function* (
+export const save = Effect.fn("ZharfSignIn.save")(function* (
   key: string | null | undefined,
   models?: ReadonlyArray<ZharfPlatform.PlatformModel>,
 ) {

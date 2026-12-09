@@ -15,7 +15,10 @@ import {
   type ServerSettings,
 } from "@t3tools/contracts";
 import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -25,6 +28,7 @@ import * as NodeOS from "node:os";
 
 import packageJson from "../../../package.json" with { type: "json" };
 import * as ServerSecretStore from "../../auth/ServerSecretStore.ts";
+import * as ServerConfig from "../../config.ts";
 import * as ThreadLaunchService from "../../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadManagementService from "../../orchestration-v2/ThreadManagementService.ts";
 import * as ThreadMessageIntake from "../../orchestration-v2/ThreadMessageIntake.ts";
@@ -36,7 +40,13 @@ import { subscribeOrchestrationV2Shell, subscribeOrchestrationV2Thread } from ".
 import { ZHARF_AGENTS } from "../ZharfAgents.ts";
 import { platformUrl } from "../ZharfPlatform.ts";
 import { RemoteBridge, RemoteRefusal } from "./RemoteBridge.ts";
-import { RemoteLink, type RemoteCommand, type RemoteHostInfo } from "./RemoteLink.ts";
+import {
+  RemoteLink,
+  type RemoteCommand,
+  type RemoteHostInfo,
+  type RemoteLinkStatus,
+} from "./RemoteLink.ts";
+import { REMOTE_STATUS_FILE, type RemoteStatusFile } from "./RemoteStatus.ts";
 import { providerDecision, REMOTE_RUNTIME_MODES } from "./RemoteMapping.ts";
 
 const HOST_ID_SECRET = "zharf-remote-host-id";
@@ -431,6 +441,22 @@ export const layer = Layer.effectDiscard(
     const runPromise = Effect.runPromiseWith(context);
     const log = (message: string, detail?: Record<string, unknown>) =>
       runFork(Effect.logInfo(message, detail ?? {}));
+    // For `zharf-code remote status`: the line's state, rewritten on every change.
+    const { stateDir } = yield* ServerConfig.ServerConfig;
+    const fileSystem = yield* FileSystem.FileSystem;
+    const pathService = yield* Path.Path;
+    const statusPath = pathService.join(stateDir, REMOTE_STATUS_FILE);
+    const writeStatus = (status: RemoteLinkStatus) => {
+      const body: RemoteStatusFile = {
+        state: status.state,
+        ...("detail" in status && status.detail ? { detail: status.detail.slice(0, 300) } : {}),
+        ...("code" in status ? { code: status.code } : {}),
+        at: DateTime.formatIso(DateTime.nowUnsafe()),
+      };
+      runFork(
+        fileSystem.writeFileString(statusPath, `${JSON.stringify(body)}\n`).pipe(Effect.ignore),
+      );
+    };
 
     const hostId = async (): Promise<string> => {
       const stored = await runPromise(
@@ -474,6 +500,7 @@ export const layer = Layer.effectDiscard(
       if (!current) return;
       current.bridge.stop();
       await current.link.stop();
+      writeStatus({ state: "stopped" });
       log("remote control: off");
     };
 
@@ -512,11 +539,13 @@ export const layer = Layer.effectDiscard(
             ),
           );
         },
-        onStatus: (status) =>
+        onStatus: (status) => {
+          writeStatus(status);
           log(
             `remote control: ${status.state}`,
             "detail" in status ? { detail: status.detail } : {},
-          ),
+          );
+        },
         log,
       });
       running = { key, link, bridge };
@@ -531,6 +560,14 @@ export const layer = Layer.effectDiscard(
       if (running && running.key === key) return;
       await stop();
       if (key) await start(key);
+      // Said for `zharf-code remote status`, so an idle line is never mistaken for no server.
+      else if (value.zharfRemoteControl)
+        writeStatus({
+          state: "refused",
+          code: "not_signed_in",
+          detail: "Zharf is not signed in here.",
+        });
+      else writeStatus({ state: "stopped" });
     };
 
     let applying: Promise<void> = Promise.resolve();
