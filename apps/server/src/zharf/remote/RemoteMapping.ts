@@ -10,6 +10,7 @@ import type {
   OrchestrationV2TurnItem,
   ServerProvider,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 
 export type RemoteObject = Record<string, unknown>;
 
@@ -29,10 +30,8 @@ const iso = (value: unknown): string | null => {
   if (value === null || value === undefined) return null;
   if (typeof value === "string") return value;
   if (value instanceof Date) return value.toISOString();
-  // DateTime.Utc and friends carry epochMillis.
-  const millis = (value as { epochMillis?: unknown }).epochMillis;
-  if (typeof millis === "number") return new Date(millis).toISOString();
-  return String(value);
+  if (DateTime.isDateTime(value)) return DateTime.formatIso(value);
+  return null;
 };
 
 export const cut = (text: string, max: number): { text: string; truncated: boolean } => {

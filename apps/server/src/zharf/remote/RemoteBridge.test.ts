@@ -1,3 +1,4 @@
+import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import { RemoteBridge, RemoteRefusal, type BridgePorts } from "./RemoteBridge.ts";
@@ -141,10 +142,22 @@ describe("RemoteBridge", () => {
     sent.length = 0;
     bridge.onHello();
     expect(sent[0]).toMatchObject({ t: "state", full: true, projects: [{ id: "p1", name: "zharf-platform" }], sessions: [{ id: "t1", status: "idle", last_text: "Done. All tests pass." }] });
+    // Times as plain ISO strings, whatever the orchestration hands over.
+    emit({ kind: "thread.updated", location: "active", sequence: 1, thread: shell("t1", { latestVisibleMessage: { id: "m1", role: "assistant", text: "Done.", updatedAt: DateTime.makeUnsafe(at) } }) });
+    expect(sent.at(-1).upsert.sessions[0].updated_at).toBe(at);
     emit({ kind: "thread.updated", location: "active", sequence: 2, thread: shell("t1", { status: "running" }) });
     expect(sent.at(-1)).toMatchObject({ t: "state", upsert: { sessions: [{ id: "t1", status: "running" }] } });
     emit({ kind: "thread.removed", location: "active", sequence: 3, threadId: "t1" });
     expect(sent.at(-1)).toMatchObject({ t: "state", remove: { sessions: ["t1"] } });
+  });
+
+  it("keeps the sessions when a snapshot only refreshes some projects' details", () => {
+    const { bridge, sent, shell: emit } = harness();
+    emit(snapshot([shell("t1")]));
+    emit({ ...snapshot([]), resolvedRepositoryIdentityRoots: ["/x"] });
+    sent.length = 0;
+    bridge.onHello();
+    expect(sent[0].sessions.map((session: any) => session.id)).toEqual(["t1"]);
   });
 
   it("leaves subagents out, and reads a waiting request's details once", async () => {

@@ -160,6 +160,12 @@ export class RemoteBridge {
   private onShell(item: OrchestrationV2ShellStreamItem): void {
     switch (item.kind) {
       case "snapshot": {
+        // A refresh of some projects' details (repository identity), not the whole list: its
+        // threads are empty on purpose (ShellStream.ts), so it only updates those projects.
+        if (item.resolvedRepositoryIdentityRoots !== undefined) {
+          for (const project of item.snapshot.projects) this.putProject(project, true);
+          return;
+        }
         this.projects.clear();
         for (const project of item.snapshot.projects) this.putProject(project, false);
         this.shells.clear();
