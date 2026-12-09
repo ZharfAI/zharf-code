@@ -53,6 +53,22 @@ const threadStream = (threadId: string, afterSequence: number | undefined) =>
     }),
   );
 
+/** The decisions an approval offers, as RemoteMapping.ts shows them (its default when it names none). */
+const offeredDecisions = Effect.fn("ZharfRemote.offeredDecisions")(function* (
+  threadId: string,
+  requestId: string,
+) {
+  const threads = yield* ThreadManagementService.ThreadManagementService;
+  const projection = yield* threads.getThreadProjection(ThreadId.make(threadId));
+  const item = projection.turnItems.find(
+    (entry) => entry.type === "approval_request" && entry.requestId === requestId,
+  );
+  const options = item?.type === "approval_request" ? (item.options ?? []) : [];
+  return options.length > 0
+    ? options.map((option) => String(option.decision))
+    : ["accept", "acceptForSession", "decline"];
+});
+
 /** A command that starts work waits until the server is ready, as the app's own do (ws.ts). */
 const whenReady = Effect.fn("ZharfRemote.whenReady")(function* <A, E, R>(
   effect: Effect.Effect<A, E, R>,
@@ -240,16 +256,20 @@ const act = Effect.fn("ZharfRemote.act")(function* (
           "به این درخواست فقط روی خود کامپیوتر می‌شود جواب داد.",
         );
       }
+      // A question takes answers, an approval one of the decisions it offered: never a wider one
+      // (an «همیشه» the request did not offer would be a standing rule set from afar).
+      const isQuestion = pending.kind === "user_input";
       const answers =
-        typeof command.answers === "object" && command.answers !== null
+        isQuestion && typeof command.answers === "object" && command.answers !== null
           ? (command.answers as Record<string, unknown>)
           : undefined;
-      const decision = answers ? null : providerDecision(text(command.decision));
-      if (!answers && !decision)
+      const decision = isQuestion ? null : providerDecision(text(command.decision));
+      const offered = isQuestion ? [] : yield* offeredDecisions(shell.id, requestId);
+      if (isQuestion ? !answers : !decision || !offered.includes(decision))
         return yield* refuse(
           "bad_action",
-          "Pick one of the request's options.",
-          "یکی از گزینه‌ها را انتخاب کنید.",
+          isQuestion ? "Answer the question." : "Pick one of the request's options.",
+          isQuestion ? "به سؤال جواب بدهید." : "یکی از گزینه‌های همین درخواست را انتخاب کنید.",
         );
       yield* whenReady(
         ThreadMessageIntake.dispatchCommand(
