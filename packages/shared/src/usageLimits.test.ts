@@ -2034,3 +2034,56 @@ describe("ChatGPT sharing presentation", () => {
     ).toBe(false);
   });
 });
+
+describe("a Zharf plan's windows", () => {
+  const plan = {
+    id: "zharf-plan",
+    kind: "monthly",
+    label: "پلاس",
+    usedPercent: 100,
+    resetsAt: "2026-09-30T00:00:00.000Z",
+  } as const;
+  const zharf = (paysAfterLimits?: boolean, available = "12") =>
+    provider({
+      instanceId: ProviderInstanceId.make("zharfCodex"),
+      usageLimits: {
+        checkedAt: "2026-09-03T11:00:00.000Z",
+        windows: [plan],
+        ...(paysAfterLimits === undefined
+          ? {}
+          : { wallet: { available, unit: "ZHARF", plan: "پلاس", paysAfterLimits } }),
+      },
+    });
+
+  it("is spent only while the wallet does not pay after it", () => {
+    expect(exhaustedUsageWindow(zharf(), now)).toBeDefined();
+    expect(exhaustedUsageWindow(zharf(false), now)).toBeDefined();
+    expect(exhaustedUsageWindow(zharf(true), now)).toBeUndefined();
+    expect(exhaustedUsageWindow(zharf(true, "0"), now)).toBeDefined();
+  });
+
+  it("never joins a ChatGPT login's pool of the same kind", () => {
+    const account = (key: string, windows: LimitAccount["limits"]["windows"]): LimitAccount => ({
+      key,
+      driver: ProviderDriverKind.make("codex"),
+      displayName: key,
+      email: undefined,
+      plan: undefined,
+      accentColor: undefined,
+      environments: [],
+      sourceLabel: null,
+      redeem: null,
+      limits: { checkedAt: "2026-09-03T11:00:00.000Z", windows },
+    });
+    const [pool] = collectLimitPools(
+      [
+        account("chatgpt", [{ ...window, id: "primary", kind: "monthly", label: "Monthly" }]),
+        account("zharf", [{ ...plan, usedPercent: 25 }]),
+      ],
+      now,
+    );
+    expect(pool?.windows.map((entry) => entry.members.map((member) => member.account.key))).toEqual(
+      [["chatgpt"], ["zharf"]],
+    );
+  });
+});

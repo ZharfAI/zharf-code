@@ -254,7 +254,9 @@ export function zharfRefusalCode(input: {
   readonly modelTier?: string | null | undefined;
 }): ZharfRefusalCode | null {
   const { refusal, balance, modelTier } = input;
-  if (refusal.code !== null && Object.hasOwn(CODES, refusal.code)) return CODES[refusal.code]!;
+  // Another refusal the platform names (phone_required, …) is shown in its own words.
+  if (refusal.code !== null)
+    return Object.hasOwn(CODES, refusal.code) ? CODES[refusal.code]! : null;
   for (const [pattern, code] of PHRASES) if (pattern.test(refusal.message)) return code;
   const plan = balance ? coveringPlan(balance) : null;
   if (refusal.status === 403) {

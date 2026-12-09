@@ -251,6 +251,8 @@ describe("zharfRefusalCode", () => {
       ["insufficient_balance", "zharf_wallet_empty"],
       ["key_spend_limit", null],
       ["suspended", null],
+      // Another refusal the platform names keeps its own words.
+      ["phone_required", null],
     ] as const) {
       expect(zharfRefusalCode({ refusal: refusal(402, "", code), balance: null })).toBe(expected);
     }
