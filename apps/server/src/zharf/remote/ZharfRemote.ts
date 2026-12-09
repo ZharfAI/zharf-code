@@ -105,6 +105,10 @@ const remoteMode = (value: unknown, fallback: RuntimeMode): RuntimeMode | null =
     : null;
 };
 
+/** Plan mode («برنامه‌ی کار») or the default; null for anything else. */
+const interactionModeOf = (value: unknown): "default" | "plan" | null =>
+  value === "plan" || value === "default" ? value : null;
+
 const modeNotAllowed = () =>
   refuse(
     "mode_not_allowed",
@@ -216,7 +220,7 @@ const act = Effect.fn("ZharfRemote.act")(function* (
                   model,
                 } as never,
                 runtimeMode,
-                interactionMode: "default",
+                interactionMode: interactionModeOf(command.interaction_mode) ?? "default",
                 workspaceStrategy,
                 initialMessage: {
                   messageId: MessageId.make(`remote-${clientId}`),
@@ -306,14 +310,42 @@ const act = Effect.fn("ZharfRemote.act")(function* (
           "No such session on this computer.",
           "این سشن روی این کامپیوتر پیدا نشد.",
         );
-      const runtimeMode = remoteMode(command.runtime_mode, shell.runtimeMode);
-      if (runtimeMode === null || runtimeMode === "full-access") return yield* modeNotAllowed();
-      yield* whenReady(
-        ThreadMessageIntake.dispatchCommand(
-          { type: "thread.runtime-mode.set", commandId, threadId: shell.id, runtimeMode },
-          { managesProviders: false },
-        ),
-      );
+      // Either or both: how much the agent may do alone, and plan mode («برنامه‌ی کار») on or off.
+      const interactionMode = interactionModeOf(command.interaction_mode);
+      if (command.interaction_mode !== undefined && interactionMode === null) {
+        return yield* refuse(
+          "bad_action",
+          "interaction_mode is default or plan.",
+          "حالت درست نیست.",
+        );
+      }
+      if (command.runtime_mode === undefined && interactionMode === null) {
+        return yield* refuse("bad_action", "Name a mode to change.", "حالتی را انتخاب کنید.");
+      }
+      if (command.runtime_mode !== undefined) {
+        const runtimeMode = remoteMode(command.runtime_mode, shell.runtimeMode);
+        if (runtimeMode === null || runtimeMode === "full-access") return yield* modeNotAllowed();
+        yield* whenReady(
+          ThreadMessageIntake.dispatchCommand(
+            { type: "thread.runtime-mode.set", commandId, threadId: shell.id, runtimeMode },
+            { managesProviders: false },
+          ),
+        );
+      }
+      if (interactionMode !== null) {
+        yield* whenReady(
+          ThreadMessageIntake.dispatchCommand(
+            {
+              type: "thread.interaction-mode.set",
+              // A second command of the same action: its own id, still the same on a resend.
+              commandId: CommandId.make(`${commandId}:plan`),
+              threadId: shell.id,
+              interactionMode,
+            },
+            { managesProviders: false },
+          ),
+        );
+      }
       return {};
     }
     case "set_model": {
