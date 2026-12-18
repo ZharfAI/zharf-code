@@ -1601,7 +1601,7 @@ export function PullRequestDetailPanel({
           openOnHostText={openOnHostText}
           onBack={onBack}
         />
-        <div className="mr-4 flex h-7 shrink-0 select-none items-center justify-end gap-1">
+        <div className="me-4 flex h-7 shrink-0 select-none items-center justify-end gap-1">
           {detail ? (
             <>
               {detail.visibility === "private" ? <PullRequestPrivateBadge /> : null}
@@ -1786,7 +1786,7 @@ export function PullRequestDetailPanel({
                       label={detail.headBranch}
                     />
                   </span>
-                  <span className="ml-auto inline-flex shrink-0 items-baseline justify-end gap-2 text-2xs">
+                  <span className="ms-auto inline-flex shrink-0 items-baseline justify-end gap-2 text-2xs">
                     <span
                       className="inline-flex items-baseline gap-1 tabular-nums"
                       aria-label={gt(
@@ -1880,7 +1880,7 @@ export function PullRequestDetailPanel({
                       }}
                       copyLabel={gt("Copy checkout command")}
                       copiedLabel={gt("Checkout command copied")}
-                      className="ml-auto font-mono"
+                      className="ms-auto font-mono"
                       tooltipSide="bottom"
                       onError={reportCheckoutCommandError}
                     />
@@ -2001,7 +2001,7 @@ export function PullRequestDetailPanel({
                 />
               )
             ) : tab === "timeline" ? (
-              <div className="ml-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+              <div className="ms-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                 <PullRequestMetaLine
                   className={cn(
                     "whitespace-nowrap text-2xs transition-opacity",
@@ -2280,7 +2280,7 @@ export function PullRequestDetailPanel({
       </div>
 
       {detail ? (
-        <div className="absolute right-4 bottom-3 z-20">
+        <div className="absolute inset-e-4 bottom-3 z-20">
           <PullRequestComposer
             key={JSON.stringify([
               environmentId,
