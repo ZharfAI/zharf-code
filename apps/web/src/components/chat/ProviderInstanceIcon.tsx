@@ -119,6 +119,8 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   // A Zharf agent runs on platform.zharf.ai and is paid in ZHARF: it shows Zharf's logo, with the
   // agent it runs (Claude Code or Codex) small on its corner, whatever it is named.
   const isZharf = props.instanceId !== undefined && isZharfAgent({ instanceId: props.instanceId });
+  const compactZharfBadge =
+    props.size === "compact" || /(^|\s)h-3(\s|$)/.test(props.badgeClassName ?? "");
   const iconClassName = cn(props.size === "compact" && "size-3.5", props.iconClassName);
   const isAcpRegistry = props.driverKind === "acpRegistry";
   // A custom OpenAI-compatible endpoint has no brand: show its name, marked with the protocol.
@@ -191,14 +193,14 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       {isCustomEndpoint ? null : isZharf && Icon ? (
         <span
           className={cn(
-            "pointer-events-none absolute inset-e-[-0.1875rem] bottom-[-0.1875rem] z-10 flex size-3.5 items-center justify-center rounded-full border",
-            props.size === "compact" && "size-3",
-            props.badgeClassName,
+            "pointer-events-none absolute inset-e-[-0.1875rem] bottom-[-0.1875rem] z-10 flex items-center justify-center rounded-full",
+            // A model row's 16px logo asks for a 12px badge (h-3); the agent's mark shrinks with it.
+            compactZharfBadge ? "size-3" : "size-3.5",
           )}
-          style={{ borderColor: indicatorBackground, backgroundColor: indicatorBackground }}
+          style={{ backgroundColor: indicatorBackground }}
           aria-hidden
         >
-          <Icon className={props.size === "compact" ? "size-2" : "size-2.5"} />
+          <Icon className={compactZharfBadge ? "size-2" : "size-2.5"} />
         </span>
       ) : props.showBadge ? (
         <span

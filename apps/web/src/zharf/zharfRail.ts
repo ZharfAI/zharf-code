@@ -40,10 +40,6 @@ export function railCaption(entry: RailEntry): RailCaption {
   return { title: entry.displayName };
 }
 
-/** Whether a caption already tells this login apart, so the initials badge would repeat it. */
-export const railCaptionNamesAccount = (caption: RailCaption): boolean =>
-  caption.detail !== undefined;
-
 /** Whether a line follows this entry: the last Zharf agent, with the person's own after it. */
 export function railLineAfter(entries: ReadonlyArray<RailEntry>, index: number): boolean {
   const entry = entries[index];

@@ -14,7 +14,7 @@ import { PlusIcon, StarIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
-import { railCaption, railCaptionNamesAccount, railLineAfter } from "~/zharf/zharfRail";
+import { railCaption, railLineAfter } from "~/zharf/zharfRail";
 import type { MessageResolver } from "../../i18n/messages";
 import {
   isProviderInstancePickerReady,
@@ -82,8 +82,9 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
   // Zharf Code: a short name under each logo (zharf/zharfRail.ts) tells logins that share one apart.
   const caption = railCaption(props.entry);
+  // The caption names every logo, so initials would repeat it; an accent colour still shows.
   const showInstanceBadge =
-    !railCaptionNamesAccount(caption) &&
+    props.entry.accentColor !== undefined &&
     shouldShowInstanceBadge(props.entry, props.instanceEntries);
   const tooltip = isUnavailable
     ? describeUnavailableInstance(props.entry, props.messageResolver)

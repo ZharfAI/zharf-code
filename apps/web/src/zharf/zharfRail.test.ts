@@ -1,7 +1,7 @@
 import { ProviderInstanceId } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
-import { railCaption, railCaptionNamesAccount, railLineAfter } from "./zharfRail";
+import { railCaption, railLineAfter } from "./zharfRail";
 
 const entry = (instanceId: string, displayName: string) => ({
   instanceId: ProviderInstanceId.make(instanceId),
@@ -25,12 +25,11 @@ describe("the model picker's left column", () => {
       title: "sina",
       detail: "zharf.ai",
     });
-    expect(railCaptionNamesAccount(railCaption(entry("x", "Claude (a@b.com)")))).toBe(true);
   });
 
   it("keeps any other agent's own name", () => {
     expect(railCaption(entry("claudeAgent", "Claude"))).toEqual({ title: "Claude" });
-    expect(railCaptionNamesAccount(railCaption(entry("codex", "Codex")))).toBe(false);
+    expect(railCaption(entry("codex", "Codex"))).toEqual({ title: "Codex" });
   });
 
   it("draws one line, after the last Zharf agent, only when the person's own follow", () => {
