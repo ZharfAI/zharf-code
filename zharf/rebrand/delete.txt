@@ -46,3 +46,4 @@ packaging/aur
 scripts/aur-release.test.ts
 scripts/notify-discord-release.ts
 scripts/notify-discord-release.test.ts
+.github/workflows/mobile-nitro-cd.yml
