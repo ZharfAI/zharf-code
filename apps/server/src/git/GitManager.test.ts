@@ -4626,7 +4626,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
               state: "open",
               isCrossRepository: true,
               headRepositoryNameWithOwner: "zharfai/zharf-code.private",
-              headRepositoryOwnerLogin: "pingdotgg",
+              headRepositoryOwnerLogin: "zharfai",
             },
           ],
         });

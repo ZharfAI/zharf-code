@@ -77,6 +77,13 @@ export const RULES: readonly Rule[] = [
     replace: '"Open Zharf Code"',
     only: /^apps\/mobile\/src\/widgets\/SubscriptionUsage\.android\.tsx$/,
   },
+  // A test's head repository is renamed with T3's repository below, so its owner login follows.
+  {
+    id: "test-owner-login",
+    find: /(?<=headRepositoryNameWithOwner: "pingdotgg\/t3code[^"]*",\s*headRepositoryOwnerLogin: )"pingdotgg"/g,
+    replace: '"zharfai"',
+    only: /^apps\/server\/src\/git\/GitManager\.test\.ts$/,
+  },
   // ── Repository and web addresses ─────────────────────────────────────────────────────────
   // Lowercase stays lowercase: code compares repositories case-insensitively by lowercasing them.
   {
