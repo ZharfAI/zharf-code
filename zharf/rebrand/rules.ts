@@ -408,8 +408,16 @@ export const RULES: readonly Rule[] = [
   { id: "cli-ext", find: /(?<![\w.@#-])t3(?=\\?\.(?:cmd|exe|ps1|mjs)\b)/g, replace: BRAND.command },
   {
     id: "cli-at",
-    find: /(?<![\w./@#-])t3@(?=[\d$<{v]|latest|next|nightly)/g,
+    // also where a catalog splits the text at the version: ["The t3@", ["version"], " update…"]
+    find: /(?<![\w./@#-])t3@(?=[\d$<{v]|latest|next|nightly|",\s*\[)/g,
     replace: `${BRAND.command}@`,
+  },
+  // The sample project in the thread-row preview (Settings → Appearance) is the app itself.
+  {
+    id: "preview-project",
+    find: /(?<=project\("preview-project-app", )"t3code"/g,
+    replace: `"${BRAND.command}"`,
+    only: /^packages\/client-runtime\/src\/threadRowPreviewThreads\.ts$/,
   },
   // Archive names: "t3-${version}-…", "t3-$version-win32-$arch", "t3-<version>-…", "t3-1.2.3-…";
   // not Pi's RPC request ids (`t3-${nextRequestId++}`, "t3-0"), which its replay testkit matches

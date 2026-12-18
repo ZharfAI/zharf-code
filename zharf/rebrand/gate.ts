@@ -28,6 +28,7 @@ const KEEP: readonly RegExp[] = [
   /\bcom\.t3tools\.(?!t3code\b)[a-z]/, // Kotlin/Gradle package names (internal)
   /["'`]t3\/[A-Za-z][\w-]*(?:\/[\w/-]*)?["'`]?/, // Effect service tags ("t3/orchestration-v2/…")
   /\/\.well-known\/t3\/|\brefs\/t3\/|\burn:t3:/, // wire paths, hidden checkpoint refs, URN
+  /\bpingdotgg\/audio\.cpp\b/, // the speech libraries' own release downloads (a dependency)
   /\bt3-[a-z][\w-]*/, // native module folders (t3-terminal, t3-highlights…)
   /\bt3code[.:-][\w.-]+|\bt3code(?=:\s)|Symbol\.for\("t3code\./, // storage keys, temp prefixes
   /\bt3code[A-Z_]\w*|\/__t3code\/|t3code-\$\{|com\.example\.t3code/, // identifiers
@@ -71,7 +72,10 @@ const PENDING_AREAS: readonly (readonly [RegExp, string])[] = [
     /^\.github\/(?!triage\/|ISSUE_TEMPLATE\/)/,
     "T3's CI workflows: replace with the fork's release workflows",
   ],
-  [/^apps\/mobile\/|^scripts\/mobile-/, "phone apps: own bundle ids, Apple team, Expo project"],
+  [
+    /^apps\/mobile(?:-nitro)?\/|^scripts\/mobile-/,
+    "phone apps: own bundle ids, Apple team, Expo project",
+  ],
   [/^infra\/relay\//, "relay: deploy Zharf Connect"],
   [
     /^apps\/web\/public\/\.well-known\//,
