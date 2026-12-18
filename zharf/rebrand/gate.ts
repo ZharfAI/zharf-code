@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- a one-shot maintenance script for the fork's tree; synchronous Node APIs keep it small.
 // The brand gate: no T3 name, domain or identity may be left, except identifiers kept on purpose
 // (KEEP) and known work still to do (PENDING). Runs on source (`rebrand.ts` does) and on build output:
 //   node zharf/rebrand/gate.ts <dir> [--strict]     (--strict also fails on every pending one)

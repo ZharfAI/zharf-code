@@ -26,6 +26,7 @@ const CATALOG = /\/i18n\/translations\/[^/]+\.json$|^docs\//;
 const SAMPLE_DATA = new RegExp(
   [
     /^apps\/server\/src\/feedback\/scrubFeedback\.test\.ts$/, // "t3", a two-letter username
+    /^apps\/server\/src\/provider\/userInputAttachments\.test\.ts$/, // a tab, then 3, in RTF table text
     /^apps\/server\/src\/sourceControl\/SourceControlRepositoryService\.test\.ts$/, // clone folder
     /^apps\/web\/src\/components\/CommandPalette\.logic\.test\.ts$/, // "t3" finds project t3code
     /^packages\/client-runtime\/src\/operations\/projects\.test\.ts$/, // clone folder from a URL
@@ -68,6 +69,14 @@ function brandAnchor(anchor: string): string {
 
 export const RULES: readonly Rule[] = [
   ...RTL_RULES,
+  // The Android widget's fallback line: "Zharf Code to connect" would wrap the object onto lines
+  // its oxlint-disable-next-line comment no longer covers.
+  {
+    id: "widget-fallback",
+    find: /"Open T3 to connect"/g,
+    replace: '"Open Zharf Code"',
+    only: /^apps\/mobile\/src\/widgets\/SubscriptionUsage\.android\.tsx$/,
+  },
   // ── Repository and web addresses ─────────────────────────────────────────────────────────
   // Lowercase stays lowercase: code compares repositories case-insensitively by lowercasing them.
   {
@@ -161,7 +170,7 @@ export const RULES: readonly Rule[] = [
   { id: "policy-etc", find: /\/etc\/t3code\b/g, replace: "/etc/zharf-code" },
   {
     id: "scheme-regex",
-    find: /(?<=[\^/])t3code(?=\((?:\?:)?[-\[\]a-z|+]+\)\??:)/g,
+    find: /(?<=[\^/])t3code(?=\((?:\?:)?[-[\]a-z|+]+\)\??:)/g,
     replace: BRAND.scheme,
   },
   // A URL scheme matched by a regex literal: /^t3code-dev:\/\//

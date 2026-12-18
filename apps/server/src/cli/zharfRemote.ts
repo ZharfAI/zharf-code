@@ -1,4 +1,3 @@
-// @effect-diagnostics nodeBuiltinImport:off -- the hostname names the computer on the platform, as the app's own sign-in does.
 /**
  * `zharf-code remote`: remote control from the terminal, for a computer with no screen as much as
  * one with: sign in with Zharf, turn it on or off, and see whether this computer is online

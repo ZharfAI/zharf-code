@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- a sha256 makes a resent "start" name the same thread.
+// oxlint-disable effecttsgo/node-builtin-import -- a sha256 makes a resent "start" name the same thread.
 /**
  * Remote control (zharf-platform docs/remote-control.md): the server's services for the plain-code
  * bridge and line. The limits live here: a remote client never gets full access.

@@ -89,7 +89,8 @@ export function useUsageLimitRecoveryBannerItem(
   return usageLimitRecoveryBannerItem({ ...props, resetPassed, displayPassed }, resolve);
 }
 
-function usageLimitRecoveryBannerItem(
+// Exported for the Zharf plan tests (apps/web/src/zharf/zharfPlan.test.ts).
+export function usageLimitRecoveryBannerItem(
   props: RecoveryProps,
   resolve: MessageResolver = m,
 ): ComposerBannerStackItem {

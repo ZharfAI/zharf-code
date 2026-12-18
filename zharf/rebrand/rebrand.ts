@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- a one-shot maintenance script for the fork's tree; synchronous Node APIs keep it small.
 // Rebrands an upstream T3 Code tree into Zharf Code in place; zharf/README.md has the steps.
 //   node zharf/rebrand/rebrand.ts [--root DIR] [--no-gate] [--no-i18n]
 // Idempotent: on an already rebranded tree it changes nothing.
@@ -227,6 +228,7 @@ function readJson(file: string): Catalog {
   return JSON.parse(NodeFS.readFileSync(file, "utf8"));
 }
 
+const writtenCatalogs: string[] = [];
 for (const [app, generateArgs] of flag("--no-i18n") ? [] : Object.entries(GENERATE)) {
   const appDir = NodePath.join(root, app);
   const configPath = NodePath.join(appDir, "gt.config.json");
@@ -300,6 +302,7 @@ for (const [app, generateArgs] of flag("--no-i18n") ? [] : Object.entries(GENERA
   const rekeyed = [...oldKeyFor].filter(([n, o]) => n !== o).length;
 
   NodeFS.writeFileSync(enPath, `${JSON.stringify(generated, null, 2)}\n`);
+  writtenCatalogs.push(enPath);
   for (const locale of config.locales) {
     const localePath = NodePath.join(catalogDir, `${locale}.json`);
     const old = readJson(localePath);
@@ -309,10 +312,25 @@ for (const [app, generateArgs] of flag("--no-i18n") ? [] : Object.entries(GENERA
       if (oldKey !== undefined && Object.hasOwn(old, oldKey)) next[newKey] = old[oldKey];
     }
     NodeFS.writeFileSync(localePath, `${JSON.stringify(next, null, 2)}\n`);
+    writtenCatalogs.push(localePath);
   }
   console.log(
     `i18n: ${app}: ${rekeyed} key(s) moved${ambiguous.length ? `, ${ambiguous.length} shared-text` : ""}`,
   );
+}
+
+// The catalogs were written after step 3: format them as upstream commits them (short arrays on
+// one line), or every catalog differs from upstream's in layout alone.
+if (!flag("--no-format") && writtenCatalogs.length > 0) {
+  const run = NodeChildProcess.spawnSync(
+    NodePath.join(root, "node_modules/.bin/vp"),
+    ["fmt", "--no-error-on-unmatched-pattern", ...writtenCatalogs],
+    { cwd: root, encoding: "utf8" },
+  );
+  if (run.status !== 0) {
+    console.error(`format: vp fmt failed on the catalogs\n${run.stdout}${run.stderr}`);
+    process.exitCode = 1;
+  }
 }
 
 // ── 5. gate ───────────────────────────────────────────────────────────────────────────────

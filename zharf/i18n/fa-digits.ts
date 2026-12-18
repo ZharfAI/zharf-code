@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- a one-shot maintenance script for the fork's tree; synchronous Node APIs keep it small.
 /**
  * Persian digits for counts: each plain {n} that drives a plural in its message becomes {n, number}.
  * Only plural arguments: they are always numbers, while other placeholders may be text that

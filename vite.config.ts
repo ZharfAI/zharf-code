@@ -405,6 +405,8 @@ export default defineConfig({
       "apps/mobile/uniwind-types.d.ts",
       // These re-export nitrogen output, which exists only after a native prepare.
       "apps/mobile-nitro/Modules/**/*.nitro.ts",
+      // Zharf Code: files the rebrand copies over upstream's; they are checked where they land.
+      "zharf/overrides/**",
     ],
     plugins: [
       "eslint",

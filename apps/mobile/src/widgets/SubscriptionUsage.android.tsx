@@ -64,21 +64,9 @@ export function SubscriptionUsage(props: SubscriptionUsageProps, environment: Wi
   };
   const providers = props.providers ?? [
     // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    {
-      name: "Codex",
-      detail: "Open Zharf Code to connect",
-      windows: [],
-      expiresAt: 0,
-      totalWindows: 0,
-    },
+    { name: "Codex", detail: "Open Zharf Code", windows: [], expiresAt: 0, totalWindows: 0 },
     // oxlint-disable-next-line t3code/no-untranslated-copy -- widget fallback until the app publishes translated text
-    {
-      name: "Claude",
-      detail: "Open Zharf Code to connect",
-      windows: [],
-      expiresAt: 0,
-      totalWindows: 0,
-    },
+    { name: "Claude", detail: "Open Zharf Code", windows: [], expiresAt: 0, totalWindows: 0 },
   ];
 
   const pad = 14;

@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- a one-shot maintenance script for the fork's tree; synchronous Node APIs keep it small.
 // Writes the brand files in zharf/overrides from one source: zharf/brand/mark.svg (the ZharfAI
 // mark, from the ZharfAI stationery kit). Run after changing the mark:
 //
