@@ -193,13 +193,14 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       {isCustomEndpoint ? null : isZharf && Icon ? (
         <span
           className={cn(
-            "pointer-events-none absolute inset-e-[-0.1875rem] bottom-[-0.1875rem] z-10 flex items-center justify-center rounded-full",
+            // Physical right in both directions: Zharf's mark is not mirrored, and its open corner is there.
+            "pointer-events-none absolute right-[-0.1875rem] bottom-[-0.1875rem] z-10 flex items-center justify-center",
             // A model row's 16px logo asks for a 12px badge (h-3); the agent's mark shrinks with it.
             compactZharfBadge ? "size-3" : "size-3.5",
           )}
-          style={{ backgroundColor: indicatorBackground }}
           aria-hidden
         >
+          {/* Bare, as maker logos are everywhere in Zharf: no disc or tile behind the mark. */}
           <Icon className={compactZharfBadge ? "size-2" : "size-2.5"} />
         </span>
       ) : props.showBadge ? (
