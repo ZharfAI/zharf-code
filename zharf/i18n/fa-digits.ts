@@ -4,6 +4,7 @@
  * numbers; any other number format is removed, since text in one throws. Idempotent.
  *   node zharf/i18n/fa-digits.ts [catalog.json …]   (default: the web app's fa.json)
  */
+import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -121,6 +122,11 @@ if (import.meta.main) {
       }
     }
     NodeFS.writeFileSync(file, `${JSON.stringify(catalog, null, 2)}\n`);
+    // Catalogs are committed formatted (short arrays on one line), as upstream's are.
+    NodeChildProcess.spawnSync(
+      NodePath.resolve(import.meta.dirname, "../../node_modules/.bin/vp"),
+      ["fmt", file],
+    );
     console.log(
       `${NodePath.basename(file)}: ${replaced} placeholder(s) changed in ${entries} entries`,
     );
