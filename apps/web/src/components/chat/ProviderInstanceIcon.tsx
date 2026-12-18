@@ -20,6 +20,7 @@ import {
 
 import { cn } from "~/lib/utils";
 import { isZharfAgent } from "~/zharf/zharfAgents";
+import { ZharfMark } from "~/zharf/ZharfMark";
 import { providerClients } from "../settings/providerDriverMeta";
 import { ProviderPackageIcon } from "./ProviderPackageIcon";
 import {
@@ -90,7 +91,7 @@ function resolveProviderInstanceAcpRegistryIconUrl(input: {
 
 export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
   driverKind: ProviderDriverKind;
-  /** Marks a Zharf agent, whose badge is always shown. */
+  /** Marks a Zharf agent, which shows Zharf's logo with its agent's on the corner. */
   instanceId?: ProviderInstanceId | undefined;
   displayName: string;
   accentColor?: string | undefined;
@@ -115,12 +116,9 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
       } as CSSProperties)
     : undefined;
   const badgeContent = props.badgeContent ?? "initials";
-  // A Zharf agent is paid per use and shares its logo with the user's own login, so it always
-  // says Z, whatever it is named.
-  const isZharf =
-    badgeContent === "initials" &&
-    props.instanceId !== undefined &&
-    isZharfAgent({ instanceId: props.instanceId });
+  // A Zharf agent runs on platform.zharf.ai and is paid in ZHARF: it shows Zharf's logo, with the
+  // agent it runs (Claude Code or Codex) small on its corner, whatever it is named.
+  const isZharf = props.instanceId !== undefined && isZharfAgent({ instanceId: props.instanceId });
   const iconClassName = cn(props.size === "compact" && "size-3.5", props.iconClassName);
   const isAcpRegistry = props.driverKind === "acpRegistry";
   // A custom OpenAI-compatible endpoint has no brand: show its name, marked with the protocol.
@@ -176,6 +174,8 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
           className={cn("size-5 shrink-0", iconClassName)}
           aria-hidden
         />
+      ) : isZharf ? (
+        <ZharfMark className={cn("size-5 shrink-0 text-foreground", iconClassName)} />
       ) : Icon ? (
         <Icon className={cn("size-5 shrink-0", iconClassName)} aria-hidden />
       ) : (
@@ -188,15 +188,25 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
           {providerInstanceInitials(props.displayName)}
         </span>
       )}
-      {isCustomEndpoint ? null : props.showBadge || isZharf ? (
+      {isCustomEndpoint ? null : isZharf && Icon ? (
+        <span
+          className={cn(
+            "pointer-events-none absolute inset-e-[-0.1875rem] bottom-[-0.1875rem] z-10 flex size-3.5 items-center justify-center rounded-full border",
+            props.size === "compact" && "size-3",
+            props.badgeClassName,
+          )}
+          style={{ borderColor: indicatorBackground, backgroundColor: indicatorBackground }}
+          aria-hidden
+        >
+          <Icon className={props.size === "compact" ? "size-2" : "size-2.5"} />
+        </span>
+      ) : props.showBadge ? (
         <span
           className={cn(
             "pointer-events-none absolute inset-e-0 bottom-0 z-10 flex h-3.5 min-w-3.5 items-center justify-center rounded-full border px-0.5 text-4xs font-semibold leading-none shadow-sm",
             accentColor
               ? "bg-(--provider-accent) text-(--provider-accent-foreground)"
-              : isZharf
-                ? "bg-foreground text-background"
-                : "bg-card text-muted-foreground",
+              : "bg-card text-muted-foreground",
             props.size === "compact" &&
               "inset-e-[-0.1875rem] bottom-[-0.1875rem] h-3 min-w-3 px-0.5 text-5xs",
             props.badgeClassName,
@@ -204,11 +214,7 @@ export const ProviderInstanceIcon = memo(function ProviderInstanceIcon(props: {
           style={{ borderColor: indicatorBackground }}
           aria-hidden
         >
-          {isZharf
-            ? "Z"
-            : badgeContent === "initials"
-              ? providerInstanceInitials(props.displayName)
-              : null}
+          {badgeContent === "initials" ? providerInstanceInitials(props.displayName) : null}
         </span>
       ) : null}
     </span>

@@ -76,6 +76,8 @@ import {
 } from "../../providerInstances";
 import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
 import { hasRuntimeModelCatalog } from "../../providerModels";
+import { isZharfAgent } from "~/zharf/zharfAgents";
+import { ZharfMark } from "~/zharf/ZharfMark";
 
 type ModelPickerItem = {
   slug: string;
@@ -1157,6 +1159,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
                 className="h-6 shrink-0 truncate px-4 pt-2 text-xs leading-4 text-muted-foreground"
                 data-model-picker-provider-name
               >
+                {isZharfAgent(selectedEntry) ? (
+                  <ZharfMark className="me-1 inline size-3 align-[-0.125rem] text-foreground" />
+                ) : null}
                 {selectedEntry.displayName}
               </div>
             ) : null}

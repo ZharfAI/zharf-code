@@ -1,11 +1,20 @@
 import { Toolbar } from "@base-ui/react/toolbar";
 import { type ProviderInstanceId } from "@t3tools/contracts";
-import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  memo,
+  type Dispatch,
+  type SetStateAction,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { msg, T, useMessages } from "gt-react";
 import { PlusIcon, StarIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
+import { railCaption, railCaptionNamesAccount, railLineAfter } from "~/zharf/zharfRail";
 import type { MessageResolver } from "../../i18n/messages";
 import {
   isProviderInstancePickerReady,
@@ -48,6 +57,11 @@ const PICKER_TOOLTIP_SIDE = "left" as const;
 const PICKER_TOOLTIP_SIDE_OFFSET = 8;
 const RAIL_BUTTON_CLASS_NAME =
   "relative isolate flex w-full cursor-pointer aspect-square items-center justify-center rounded-md transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10 focus-visible:outline-none";
+// Zharf Code: provider buttons hold a caption under the logo, so they grow taller than square.
+const RAIL_PROVIDER_BUTTON_CLASS_NAME = RAIL_BUTTON_CLASS_NAME.replace(
+  "aspect-square",
+  "min-h-10 px-0.5 py-1",
+);
 
 const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   entry: ProviderInstanceEntry;
@@ -66,7 +80,11 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const unavailableSelectionIsReachable =
     props.selectableUnavailableInstanceIds?.has(props.entry.instanceId) ?? false;
   const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
-  const showInstanceBadge = shouldShowInstanceBadge(props.entry, props.instanceEntries);
+  // Zharf Code: a short name under each logo (zharf/zharfRail.ts) tells logins that share one apart.
+  const caption = railCaption(props.entry);
+  const showInstanceBadge =
+    !railCaptionNamesAccount(caption) &&
+    shouldShowInstanceBadge(props.entry, props.instanceEntries);
   const tooltip = isUnavailable
     ? describeUnavailableInstance(props.entry, props.messageResolver)
     : isContextDisabled
@@ -76,7 +94,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const button = (
     <Toolbar.Button
       className={cn(
-        RAIL_BUTTON_CLASS_NAME,
+        RAIL_PROVIDER_BUTTON_CLASS_NAME,
         isDisabled && "opacity-50 cursor-not-allowed hover:bg-transparent",
       )}
       data-provider-accent-color={props.entry.accentColor}
@@ -99,25 +117,37 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
       type="button"
       aria-label={isUnavailable || isContextDisabled ? tooltip : props.entry.displayName}
     >
-      <ProviderInstanceIcon
-        driverKind={props.entry.driverKind}
-        instanceId={props.entry.instanceId}
-        displayName={props.entry.displayName}
-        accentColor={props.entry.accentColor}
-        acpRegistryAgentId={props.entry.acpRegistryAgentId}
-        acpRegistryIconUrl={props.entry.acpRegistryIconUrl}
-        showBadge={showInstanceBadge}
-        className="size-6 z-30"
-        iconClassName="size-5"
-        indicatorBackground={
-          props.hovered && !isDisabled
-            ? "var(--muted)"
-            : props.selected
-              ? "var(--background)"
-              : "color-mix(in oklab, var(--muted) 30%, transparent)"
-        }
-        {...(props.entry.accentColor ? { badgeClassName: "h-3 min-w-3 px-0.5 text-5xs" } : {})}
-      />
+      <span className="flex flex-col items-center gap-0.5">
+        <ProviderInstanceIcon
+          driverKind={props.entry.driverKind}
+          instanceId={props.entry.instanceId}
+          displayName={props.entry.displayName}
+          accentColor={props.entry.accentColor}
+          acpRegistryAgentId={props.entry.acpRegistryAgentId}
+          acpRegistryIconUrl={props.entry.acpRegistryIconUrl}
+          showBadge={showInstanceBadge}
+          className="size-6 z-30"
+          iconClassName="size-5"
+          indicatorBackground={
+            props.hovered && !isDisabled
+              ? "var(--muted)"
+              : props.selected
+                ? "var(--background)"
+                : "color-mix(in oklab, var(--muted) 30%, transparent)"
+          }
+          {...(props.entry.accentColor ? { badgeClassName: "h-3 min-w-3 px-0.5 text-5xs" } : {})}
+        />
+        <span className="flex max-w-full flex-col items-center leading-none" aria-hidden>
+          <span className="line-clamp-2 max-w-full text-center text-3xs font-medium break-words text-muted-foreground">
+            {caption.title}
+          </span>
+          {caption.detail ? (
+            <span className="max-w-full truncate text-4xs text-muted-foreground/70">
+              {caption.detail}
+            </span>
+          ) : null}
+        </span>
+      </span>
     </Toolbar.Button>
   );
 
@@ -179,7 +209,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
 
   return (
     <Toolbar.Root
-      className="flex w-11 shrink-0 flex-col overflow-hidden bg-muted/30"
+      className="flex w-14 shrink-0 flex-col overflow-hidden bg-muted/30"
       data-model-picker-sidebar="true"
       aria-label={m(msg("Providers"))}
       orientation="vertical"
@@ -231,20 +261,24 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
             </>
           ) : null}
 
-          {props.instanceEntries.map((entry) => (
-            <ModelPickerSidebarItem
-              key={entry.instanceId}
-              entry={entry}
-              instanceEntries={props.instanceEntries}
-              selected={props.selectedInstanceId === entry.instanceId}
-              hovered={hoveredInstanceId === entry.instanceId}
-              disabledInstanceIds={props.disabledInstanceIds}
-              selectableUnavailableInstanceIds={props.selectableUnavailableInstanceIds}
-              getDisabledInstanceTooltip={props.getDisabledInstanceTooltip}
-              messageResolver={m}
-              onSelectInstance={props.onSelectInstance}
-              setHoveredInstanceId={setHoveredInstanceId}
-            />
+          {props.instanceEntries.map((entry, index) => (
+            <Fragment key={entry.instanceId}>
+              <ModelPickerSidebarItem
+                entry={entry}
+                instanceEntries={props.instanceEntries}
+                selected={props.selectedInstanceId === entry.instanceId}
+                hovered={hoveredInstanceId === entry.instanceId}
+                disabledInstanceIds={props.disabledInstanceIds}
+                selectableUnavailableInstanceIds={props.selectableUnavailableInstanceIds}
+                getDisabledInstanceTooltip={props.getDisabledInstanceTooltip}
+                messageResolver={m}
+                onSelectInstance={props.onSelectInstance}
+                setHoveredInstanceId={setHoveredInstanceId}
+              />
+              {railLineAfter(props.instanceEntries, index) ? (
+                <div className="border-b border-border/70" aria-hidden="true" />
+              ) : null}
+            </Fragment>
           ))}
         </div>
       </div>
