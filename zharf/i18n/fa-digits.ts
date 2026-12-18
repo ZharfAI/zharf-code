@@ -1,14 +1,8 @@
 // oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- a one-shot maintenance script for the fork's tree; synchronous Node APIs keep it small.
 /**
- * Persian digits for counts: each plain placeholder that drives a plural in its message is printed
- * as a number. Only plural arguments: they are always numbers, while other placeholders may be text
- * that a number format refuses ("The variable must be a number"), so a number format on anything
- * else is taken off again. Idempotent: run after applying any batch.
- *
+ * Persian digits: placeholders that drive a plural (always numbers), plus fa-numbers.txt, print as
+ * numbers; any other number format is removed, since text in one throws. Idempotent.
  *   node zharf/i18n/fa-digits.ts [catalog.json …]   (default: the web app's fa.json)
- *
- * Two forms: ICU strings ({n} → {n, number}), and from T3 Code 0.1.16 message trees, where a
- * placeholder is ["n"], a number ["n", "number"] and a plural ["n", "plural", { one: …, other: … }].
  */
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
