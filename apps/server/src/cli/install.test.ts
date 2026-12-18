@@ -10,7 +10,7 @@ import * as TestClock from "effect/testing/TestClock";
 
 import packageJson from "../../package.json" with { type: "json" };
 import { posixLauncherScript } from "../cloud/pinnedRuntime.ts";
-import { installCli, isForegroundProcStat, isForegroundPs, offerCliInstall } from "./install.ts";
+import { installCli, offerCliInstall } from "./install.ts";
 
 const VERSION = packageJson.version;
 
@@ -139,6 +139,17 @@ it.layer(NodeServices.layer)("zharf-code install", (it) => {
       yield* provide(installCli());
       assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));
 
+      // install.sh can have written the script through a symlinked T3CODE_HOME.
+      yield* fs.makeDirectory(path.dirname(older));
+      yield* fs.writeFileString(older, "", { mode: 0o755 });
+      yield* fs.symlink(path.join(root, ".zharf-code"), alias);
+      yield* fs.writeFileString(
+        link,
+        posixLauncherScript(path.join(alias, "runtime/versions/0.0.1/zharf-code")),
+      );
+      yield* provide(installCli());
+      assert.equal(yield* fs.readFileString(link), posixLauncherScript(executable));
+
       // An empty spot is created exclusively: a file that appears first is kept.
       yield* fs.remove(link);
       const racing = installCli().pipe(
@@ -184,6 +195,17 @@ it.layer(NodeServices.layer)("zharf-code install", (it) => {
       assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${executable}" %*`);
       // A PowerShell command for this window; the saved PATH is left to the user.
       assert.equal(windowsInstalled.pathCommand, `$env:Path += ';${path.join(root, "bin")}'`);
+      // A shim written through a junctioned Zharf Code home is still ours.
+      const olderExe = path.join(runtimeDir, "versions/0.0.1/zharf-code.exe");
+      yield* fs.writeFileString(olderExe, "");
+      const junction = path.join(root, "junction");
+      yield* fs.symlink(path.join(root, ".zharf-code"), junction);
+      yield* fs.writeFileString(
+        shim,
+        `@echo off\r\n"${path.join(junction, "runtime/versions/0.0.1/zharf-code.exe")}" %*`,
+      );
+      yield* windows(installCli());
+      assert.equal(yield* fs.readFileString(shim), `@echo off\r\n"${executable}" %*`);
       const unrunnable = yield* windows(
         installCli().pipe(
           Effect.provideService(
@@ -239,6 +261,7 @@ it.layer(NodeServices.layer)("zharf-code install", (it) => {
         yield* offer(false, { args: ["status", "--json"] });
         yield* offer(false, { args: ["up", "--yes"] });
         yield* offer(false, { args: ["status", "--json=true"] });
+        yield* offer(false, { args: ["auth", "session", "issue", "--token-only"] });
         const globalBin = path.join(root, "global-bin");
         yield* fs.makeDirectory(globalBin);
         yield* fs.writeFileString(path.join(globalBin, "zharf-code"), "");
@@ -316,21 +339,5 @@ it.layer(NodeServices.layer)("zharf-code install", (it) => {
         assert.isTrue(yield* fs.exists(declined));
         assert.isFalse(yield* fs.exists(link));
       }),
-  );
-
-  it.effect("reads the terminal's foreground group from /proc and ps", () =>
-    Effect.sync(() => {
-      // The command name can hold spaces and parentheses.
-      const stat = (pgrp: number, tpgid: number) =>
-        `4242 (zharf-code (serve) x) S 100 ${pgrp} 100 34816 ${tpgid} 4194560 0 0`;
-      assert.isTrue(isForegroundProcStat(stat(4242, 4242)));
-      assert.isFalse(isForegroundProcStat(stat(4242, 4300)));
-      assert.isFalse(isForegroundProcStat(stat(4242, -1)));
-      assert.isFalse(isForegroundProcStat(""));
-      assert.isTrue(isForegroundPs("  4242  4242\n"));
-      assert.isFalse(isForegroundPs(" 4300  4242\n"));
-      assert.isFalse(isForegroundPs("   -1  4242\n"));
-      assert.isFalse(isForegroundPs(""));
-    }),
   );
 });

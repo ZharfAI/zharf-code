@@ -51,7 +51,7 @@ export function RemoveT3ConnectEnvironmentDialog({
       <T>Zharf Connect settings</T>
     </InlineButton>
   ) : (
-    gt("Zharf Connect settings")
+    gt`Zharf Connect settings`
   );
 
   return (
@@ -79,7 +79,7 @@ export function RemoveT3ConnectEnvironmentDialog({
                   <Var>{accountPageLink}</Var> to free it.
                 </T>
               ) : shown.registration === "unregistered" ? (
-                gt("It's no longer on your Zharf Connect account.")
+                gt`It's no longer on your Zharf Connect account.`
               ) : (
                 <T>
                   This doesn't change your Zharf Connect account. To deregister it there, use{" "}

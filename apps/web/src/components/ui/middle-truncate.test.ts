@@ -10,22 +10,23 @@ describe("splitForMiddleTruncate", () => {
     });
   });
 
-  it("starts a long segment's tail on a word, not mid-word", () => {
-    expect(splitForMiddleTruncate("zharf/clone-repo-to-other-machine")?.tail).toBe("machine");
-    expect(splitForMiddleTruncate("zharf/investigate-release-build-times")?.tail).toBe("times");
+  it("never cuts inside a grapheme cluster", () => {
+    expect(splitForMiddleTruncate("readme-file-👨‍👩‍👧", 2)).toEqual({
+      head: "readme-file-",
+      tail: "👨‍👩‍👧",
+    });
+    expect(splitForMiddleTruncate("thumbs-up-👍🏽", 1)).toEqual({
+      head: "thumbs-up-",
+      tail: "👍🏽",
+    });
+    expect(splitForMiddleTruncate("👨‍👩‍👧‍👦", 2)).toBeNull();
   });
 
-  it("falls back to an earlier word when the last one is too short", () => {
-    expect(splitForMiddleTruncate("zharf/compare-long-featurenames-ab")?.tail).toBe(
-      "featurenames-ab",
-    );
-  });
-
-  it("keeps the fixed tail when no word break is near", () => {
-    expect(splitForMiddleTruncate("zharf/abcdefghijklmnopqrstuvwxyz")?.tail).toBe("qrstuvwxyz");
-  });
-
-  it("respects an explicit tail length", () => {
-    expect(splitForMiddleTruncate("zharf/clone-repo-to-other-machine", 6)?.tail).toBe("achine");
+  it("never starts the tail on a Myanmar vowel sign split off its letter", () => {
+    // Intl.Segmenter gives ာ (U+102C) its own cluster, so the cut must move before ရော.
+    expect(splitForMiddleTruncate("ဈေးဆိုင် အရောင်းစာရင်း")).toEqual({
+      head: "ဈေးဆိုင် အ",
+      tail: "ရောင်းစာရင်း",
+    });
   });
 });
