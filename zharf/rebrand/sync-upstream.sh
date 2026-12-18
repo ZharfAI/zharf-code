@@ -52,9 +52,15 @@ node "$tool/zharf/rebrand/rebrand.ts" --root "$repo"
 
 if [[ "$skip_checks" != "--skip-checks" ]]; then
   node scripts/i18n-check.ts
-  pnpm exec vp run --concurrency-limit 3 --filter './apps/server' --filter './apps/web' \
-    --filter './apps/desktop' --filter './apps/mobile' --filter './packages/*' --filter './scripts' \
-    typecheck
+  if grep -q '"typecheck"' apps/web/package.json; then
+    pnpm exec vp run --concurrency-limit 3 --filter './apps/server' --filter './apps/web' \
+      --filter './apps/desktop' --filter './apps/mobile' --filter './packages/*' --filter './scripts' \
+      typecheck
+  else
+    # From T3 Code 0.1.16 types are checked with lint, by `effect-tsgo vp check`. The packages left
+    # out of the install above (evals, the relay, the website) report missing modules there.
+    pnpm exec effect-tsgo vp check --no-fmt apps packages scripts
+  fi
 fi
 
 git add -A
@@ -70,3 +76,6 @@ echo "${branch} is now ${commit:0:10} (${tag})."
 echo "Next: git merge ${branch}, then pnpm install (the lockfile may have changed),"
 echo "and set zharf/upstream-version to ${tag#v} in the merge commit."
 echo "Then: node zharf/i18n/fa.ts rekey (and FA_APP=desktop …), translate what \`fa.ts status\` lists, then node scripts/i18n-check.ts."
+echo "Rebuild the other locales' catalogs: python3 zharf/i18n/catalogs-after-sync.py . origin/main web desktop;"
+echo "then check the merged tree with"
+echo "pnpm exec effect-tsgo vp check --no-fmt (evals, infra/relay and apps/marketing are not installed)."

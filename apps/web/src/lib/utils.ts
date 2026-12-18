@@ -33,10 +33,11 @@ export function normalizeSearchText(value: string): string {
       .replace(/\p{M}/gu, "")
       // Persian: the half-space matches a space, and Arabic yeh and kaf match Persian ones, so a
       // search finds «پیش‌نمایش» however it was typed.
-      .replace(/‌/g, " ")
+      .replace(/\u200c/g, " ")
       .replace(/[يى]/g, "ی")
       .replace(/ك/g, "ک")
       .toLowerCase()
+      .replace(/ς/g, "σ")
       .replace(/\s+/g, " ")
       .trim()
   );
@@ -47,9 +48,9 @@ export function getLocalFileManagerName(platform: string, resolve: MessageResolv
     return "Finder";
   }
   if (isWindowsPlatform(platform)) {
-    return resolve(msg("File Explorer", { $context: "the Windows file manager app" }));
+    return resolve(msg({ context: "the Windows file manager app" })`File Explorer`);
   }
-  return resolve(msg("Files", { $context: "the Linux file manager app" }));
+  return resolve(msg({ context: "the Linux file manager app" })`Files`);
 }
 
 export function randomUUID(): string {

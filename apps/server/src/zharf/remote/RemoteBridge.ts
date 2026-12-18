@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off -- plain code driven by the line's callbacks (RemoteLink.ts), tested without the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- plain code driven by the line's callbacks (RemoteLink.ts), tested without the Effect runtime.
 /**
  * Remote control's bridge between this computer's threads and platform.zharf.ai
  * (zharf-platform docs/remote-control.md): it keeps the platform's copy of the projects, sessions
@@ -27,7 +27,7 @@ import {
 import type { RemoteCommand } from "./RemoteLink.ts";
 
 /** A refusal the person sees, in both languages (docs/remote-control.md, Actions). */
-// @effect-diagnostics-next-line extendsNativeError:off -- thrown by the bridge's plain code and caught by instanceof on its way back to the platform.
+// oxlint-disable-next-line effecttsgo/extends-native-error -- thrown by the bridge's plain code and caught by instanceof on its way back to the platform.
 export class RemoteRefusal extends Error {
   readonly code: string;
   readonly messageFa: string;

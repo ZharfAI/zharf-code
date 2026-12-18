@@ -26,6 +26,7 @@ const CATALOG = /\/i18n\/translations\/[^/]+\.json$|^docs\//;
 const SAMPLE_DATA = new RegExp(
   [
     /^apps\/server\/src\/feedback\/scrubFeedback\.test\.ts$/, // "t3", a two-letter username
+    /^apps\/server\/src\/provider\/userInputAttachments\.test\.ts$/, // a tab, then 3, in RTF table text
     /^apps\/server\/src\/sourceControl\/SourceControlRepositoryService\.test\.ts$/, // clone folder
     /^apps\/web\/src\/components\/CommandPalette\.logic\.test\.ts$/, // "t3" finds project t3code
     /^packages\/client-runtime\/src\/operations\/projects\.test\.ts$/, // clone folder from a URL
@@ -68,6 +69,21 @@ function brandAnchor(anchor: string): string {
 
 export const RULES: readonly Rule[] = [
   ...RTL_RULES,
+  // The Android widget's fallback line: "Zharf Code to connect" would wrap the object onto lines
+  // its oxlint-disable-next-line comment no longer covers.
+  {
+    id: "widget-fallback",
+    find: /"Open T3 to connect"/g,
+    replace: '"Open Zharf Code"',
+    only: /^apps\/mobile\/src\/widgets\/SubscriptionUsage\.android\.tsx$/,
+  },
+  // A test's head repository is renamed with T3's repository below, so its owner login follows.
+  {
+    id: "test-owner-login",
+    find: /(?<=headRepositoryNameWithOwner: "pingdotgg\/t3code[^"]*",\s*headRepositoryOwnerLogin: )"pingdotgg"/g,
+    replace: '"zharfai"',
+    only: /^apps\/server\/src\/git\/GitManager\.test\.ts$/,
+  },
   // ── Repository and web addresses ─────────────────────────────────────────────────────────
   // Lowercase stays lowercase: code compares repositories case-insensitively by lowercasing them.
   {
@@ -161,7 +177,7 @@ export const RULES: readonly Rule[] = [
   { id: "policy-etc", find: /\/etc\/t3code\b/g, replace: "/etc/zharf-code" },
   {
     id: "scheme-regex",
-    find: /(?<=[\^/])t3code(?=\((?:\?:)?[-\[\]a-z|+]+\)\??:)/g,
+    find: /(?<=[\^/])t3code(?=\((?:\?:)?[-[\]a-z|+]+\)\??:)/g,
     replace: BRAND.scheme,
   },
   // A URL scheme matched by a regex literal: /^t3code-dev:\/\//
@@ -408,8 +424,16 @@ export const RULES: readonly Rule[] = [
   { id: "cli-ext", find: /(?<![\w.@#-])t3(?=\\?\.(?:cmd|exe|ps1|mjs)\b)/g, replace: BRAND.command },
   {
     id: "cli-at",
-    find: /(?<![\w./@#-])t3@(?=[\d$<{v]|latest|next|nightly)/g,
+    // also where a catalog splits the text at the version: ["The t3@", ["version"], " update…"]
+    find: /(?<![\w./@#-])t3@(?=[\d$<{v]|latest|next|nightly|",\s*\[)/g,
     replace: `${BRAND.command}@`,
+  },
+  // The sample project in the thread-row preview (Settings → Appearance) is the app itself.
+  {
+    id: "preview-project",
+    find: /(?<=project\("preview-project-app", )"t3code"/g,
+    replace: `"${BRAND.command}"`,
+    only: /^packages\/client-runtime\/src\/threadRowPreviewThreads\.ts$/,
   },
   // Archive names: "t3-${version}-…", "t3-$version-win32-$arch", "t3-<version>-…", "t3-1.2.3-…";
   // not Pi's RPC request ids (`t3-${nextRequestId++}`, "t3-0"), which its replay testkit matches
@@ -430,7 +454,8 @@ export const RULES: readonly Rule[] = [
   // A path ending in the command: ${bin_dir}/t3, bin/t3, $1/t3
   {
     id: "cli-path",
-    find: /(?<=[/\\])t3(?=["'`\s;:)\]%]|\$\/|\\[nrt]|$)/gm,
+    // not refs/t3, the hidden checkpoint refs (kept, gate.ts)
+    find: /(?<=[/\\])(?<!\brefs\/)t3(?=["'`\s;:)\]%]|\$\/|\\[nrt]|$)/gm,
     replace: BRAND.command,
     not: new RegExp(`\\.[ch]$|${SAMPLE_DATA.source}`),
   },

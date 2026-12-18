@@ -64,7 +64,7 @@ function useWalletSwitch(environmentId: EnvironmentId, instanceId: ProviderInsta
     const cause = squashAtomCommandFailure(result);
     toastManager.add({
       type: "error",
-      title: m(msg("Could not change Continue from wallet")),
+      title: m(msg`Could not change Continue from wallet`),
       ...(cause instanceof Error ? { description: cause.message } : {}),
     });
   };
@@ -96,10 +96,10 @@ export function ZharfWalletDetails({
       <span className="flex min-w-0 items-center gap-2">
         <WalletIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="text-muted-foreground">
-          {gt("Wallet", { $context: "a Zharf account's prepaid balance" })}
+          {gt({ context: "a Zharf account's prepaid balance" })`Wallet`}
         </span>
         <span className="font-medium text-foreground tabular-nums">
-          {gt("{amount} ZHARF", { amount: zharfWalletAmount(wallet) })}
+          {gt`${{ amount: zharfWalletAmount(wallet) }} ZHARF`}
         </span>
         {platform ? (
           <Button
@@ -108,16 +108,16 @@ export function ZharfWalletDetails({
             className="ms-auto"
             onClick={() => openPage(`${platform}/wallet`)}
           >
-            {gt("Top up", { $context: "button, adds credit to a Zharf wallet" })}
+            {gt({ context: "button, adds credit to a Zharf wallet" })`Top up`}
           </Button>
         ) : null}
       </span>
       {wallet.paysAfterLimits !== undefined ? (
         <label className="flex min-w-0 items-center gap-3">
           <span className="flex min-w-0 flex-col">
-            <span className="text-foreground">{gt("Continue from wallet")}</span>
+            <span className="text-foreground">{gt`Continue from wallet`}</span>
             <span className="text-muted-foreground">
-              {gt("When the plan can't pay, the wallet pays instead of the agents stopping.")}
+              {gt`When the plan can't pay, the wallet pays instead of the agents stopping.`}
             </span>
           </span>
           <Switch
@@ -159,17 +159,17 @@ function RefusalActions({
           disabled={busy || !canManage}
           onClick={() => void set(true)}
         >
-          {busy ? gt("Saving...") : gt("Continue from wallet")}
+          {busy ? gt`Saving...` : gt`Continue from wallet`}
         </Button>
       ) : null}
       {platform && walletPays ? (
         <Button size="xs" variant="ghost" onClick={() => openPage(`${platform}/wallet`)}>
-          {gt("Top up", { $context: "button, adds credit to a Zharf wallet" })}
+          {gt({ context: "button, adds credit to a Zharf wallet" })`Top up`}
         </Button>
       ) : null}
       {platform ? (
         <Button size="xs" variant="ghost" onClick={() => openPage(`${platform}/plans`)}>
-          {gt("Plans", { $context: "button, opens the Zharf plans page" })}
+          {gt({ context: "button, opens the Zharf plans page" })`Plans`}
         </Button>
       ) : null}
     </>

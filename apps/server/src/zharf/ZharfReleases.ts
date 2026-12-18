@@ -34,6 +34,7 @@ export const make = Effect.fn("ZharfReleases.make")(function* (baseUrl = ZHARF_R
     input: ServerNpmReleaseInput,
   ): Effect.fn.Return<ServerNpmRelease | null, ServerNpmReleaseError> {
     const { spec } = yield* decodeInput(input).pipe(
+      Effect.tapError((cause) => Effect.logDebug("Zharf release input refused", cause)),
       Effect.mapError(
         () => new ServerNpmReleaseError({ reason: "Invalid release version or track." }),
       ),
@@ -45,6 +46,7 @@ export const make = Effect.fn("ZharfReleases.make")(function* (baseUrl = ZHARF_R
       if (response.status === 404) return null;
       const index = yield* HttpClientResponse.filterStatusOk(response).pipe(
         Effect.flatMap(HttpClientResponse.schemaBodyJson(ReleaseIndex)),
+        Effect.tapError((cause) => Effect.logDebug("Zharf release index unreadable", cause)),
         Effect.mapError(
           () => new ServerNpmReleaseError({ reason: "The release index could not be read." }),
         ),

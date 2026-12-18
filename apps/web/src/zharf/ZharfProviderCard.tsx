@@ -45,7 +45,7 @@ export function ZharfProviderCard({
         const cause = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: gt("Could not add the Zharf agents"),
+          title: gt`Could not add the Zharf agents`,
           ...(cause instanceof Error ? { description: cause.message } : {}),
         });
         break;

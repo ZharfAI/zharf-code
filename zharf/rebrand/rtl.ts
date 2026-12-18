@@ -5,7 +5,8 @@
 import type { Rule } from "./rules.ts";
 
 const WEB_SOURCE = /^apps\/web\/src\/.*\.tsx?$/;
-const TEST_FILE = /\.(test|browser\.test|spec)\.[cm]?[jt]sx?$|(^|\/)(test|tests|__tests__|fixtures)\//;
+const TEST_FILE =
+  /\.(test|browser\.test|spec)\.[cm]?[jt]sx?$|(^|\/)(test|tests|__tests__|fixtures)\//;
 
 /** A class token starts after whitespace, a quote, a brace or bracket, or a variant's colon. */
 const START = String.raw`(?<=^|[\s"'\x60{(\[:])`;

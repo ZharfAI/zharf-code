@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console -- a one-shot maintenance script for the fork's tree; synchronous Node APIs keep it small.
 /**
  * The Persian catalog: what is left, batches to translate, and a check that every translation keeps
  * the placeholders, plural and select branches and JSX of its English. Run with no arguments for
@@ -22,9 +23,19 @@ type Entry = string | ReadonlyArray<unknown>;
 type Catalog = Record<string, Entry>;
 
 const require = NodeModule.createRequire(import.meta.url);
-const icu = require(
-  NodePath.join(ROOT, "node_modules/.pnpm/node_modules/@generaltranslation/icu"),
-) as { parse: (message: string) => ReadonlyArray<IcuNode>; TYPE: Record<string, number> };
+// The ICU parser: the package's root up to T3 Code 0.1.15 (icu 0.1.x), its `parser` entry from
+// 0.1.16 (icu 1.x).
+const ICU_DIR = NodePath.join(ROOT, "node_modules/.pnpm/node_modules/@generaltranslation/icu");
+const icuRoot = require(ICU_DIR) as Partial<IcuParser>;
+const icu: IcuParser =
+  typeof icuRoot.parse === "function"
+    ? (icuRoot as IcuParser)
+    : (require(NodePath.join(ICU_DIR, "dist/parser.cjs")) as IcuParser);
+
+interface IcuParser {
+  parse: (message: string) => ReadonlyArray<IcuNode>;
+  TYPE: Record<string, number>;
+}
 
 interface IcuNode {
   type: number;

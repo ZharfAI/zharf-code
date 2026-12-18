@@ -1,0 +1,5 @@
+# Placeholders that are always numbers although no plural depends on them, so fa-digits.ts keeps
+# them as numbers (Persian digits). One per line: <catalog key> <placeholder>. Check the call site
+# passes a number: a text value makes the number format throw.
+d8e145e01a6b8fd5 amount
+dd14635a0f7484df amount

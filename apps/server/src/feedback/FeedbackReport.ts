@@ -3,6 +3,7 @@ import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
+import { ZHARF_REMOTE_CLI_COMMANDS } from "../zharf/remote/RemoteCliCommands.ts";
 
 // Code points, as the scrubber caps them, so a valid input stays a valid report after redaction.
 const FeedbackText = Schema.String.check(Schema.isMaxCodePoints(300));
@@ -86,6 +87,10 @@ export const MAX_REPORTS_PER_TURN = 3;
 // Reports from no turn, such as `zharf-code feedback`, have no turn to count in.
 export const MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR = 10;
 
+// One machine sends a problem (a subject and the failed call it follows) once in this long, so a
+// day's reports of a problem count machines. Repeats are kept here and not sent.
+export const REPEAT_REPORT_WINDOW_HOURS = 24;
+
 export class FeedbackLimitError extends Schema.TaggedError<FeedbackLimitError>()(
   "FeedbackLimitError",
   { scope: Schema.Literals(["turn", "hour", "cards"]) },
@@ -125,8 +130,8 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
 /** The MCP client label `zharf-code feedback` signs in with, so its reports count as `cli`. */
 export const FEEDBACK_CLI_CLIENT_LABEL = "zharf-code feedback cli";
 
-/** Listed `zharf-code` command paths a report may name. A CLI test keeps this in step with binCli. */
-export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
+/** Listed `zharf-code` command paths a report may name. */
+const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "zharf-code",
   "zharf-code help",
   "zharf-code serve",
@@ -146,6 +151,7 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "zharf-code auth session list",
   "zharf-code auth session revoke",
   "zharf-code environment",
+  "zharf-code environment name",
   "zharf-code environment link",
   "zharf-code environment list",
   "zharf-code environment unlink",
@@ -160,6 +166,8 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "zharf-code thread start",
   "zharf-code thread send",
   "zharf-code thread show",
+  "zharf-code thread configure",
+  ...ZHARF_REMOTE_CLI_COMMANDS,
   "zharf-code feedback",
   "zharf-code feedback list",
   "zharf-code workflow",
@@ -205,6 +213,9 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "zharf-code connect login",
   "zharf-code connect logout",
   "zharf-code connect publish",
+  "zharf-code connect request",
+  "zharf-code connect request status",
+  "zharf-code connect request cancel",
   "zharf-code connect status",
   "zharf-code connect unlink",
 ];
@@ -212,12 +223,9 @@ export const T3_CLI_COMMANDS: ReadonlyArray<string> = [
 export type FeedbackInput = typeof FeedbackInput.Type;
 export type FeedbackReport = typeof FeedbackReport.Type;
 
-export const FEEDBACK_SUBJECT_MESSAGE =
-  "Set subject to the exact Zharf Code tool name, the zharf-code command, or `general`.";
-
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
 // Codex also registers `t3-code-direct` for Zharf Code tools it keeps out of Code Mode.
-const T3_PREFIX = /^(?:mcp__t3[-_]?code(?:[-_]direct)?__|t3[-_]?code(?:[-_]direct)?[.:/])/iu;
+const T3_PREFIX = /^(?:mcp[-_]{1,2})?t3[-_]?code(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
 /** The bare name of a registered Zharf Code tool however a provider prefixed it, else undefined. */
 export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {
@@ -230,9 +238,13 @@ export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>
     .toSorted((a, b) => b.length - a.length)[0];
 };
 
-/** The stored subject, or undefined when the value names no Zharf Code tool, `zharf-code` command, or `general`. */
+/**
+ * The stored subject: a Zharf Code tool, a `zharf-code` command, or `general` for anything else. An agent names
+ * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
+ * would send its free text.
+ */
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
-  if (subject === "general" || T3_CLI_COMMANDS.includes(subject)) return subject;
-  return resolveT3ToolName(subject, toolNames);
+  if (T3_CLI_COMMANDS.includes(subject)) return subject;
+  return resolveT3ToolName(subject, toolNames) ?? "general";
 };

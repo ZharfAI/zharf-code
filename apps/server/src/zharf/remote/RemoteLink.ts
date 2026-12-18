@@ -1,4 +1,4 @@
-// @effect-diagnostics globalTimers:off globalRandom:off -- a plain fetch loop with jittered backoff, started and stopped by ZharfRemote.ts.
+// oxlint-disable effecttsgo/global-timers, effecttsgo/global-random -- a plain fetch loop with jittered backoff, started and stopped by ZharfRemote.ts.
 /**
  * The computer's line to platform.zharf.ai for remote control (zharf-platform docs/remote-control.md):
  * connect, hold the command stream open, post what changed. Only outgoing HTTPS: nothing listens
