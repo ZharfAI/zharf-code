@@ -1948,7 +1948,7 @@ it.effect("restores and deletes checkpoints inside populated submodules", () =>
     yield* git(root, ["rm", "--", ".gitmodules"]);
     yield* driver.checkpoints.deleteCheckpointRefs({ cwd: root, checkpointRefs: [checkpointRef] });
     for (const cwd of [root, path.join(root, "library"), path.join(root, "library", "nested")]) {
-      const ref = yield* git(cwd, ["for-each-ref", "refs/zharf-code"]);
+      const ref = yield* git(cwd, ["for-each-ref", "refs/t3"]);
       assert.strictEqual(ref.stdout, "");
     }
   }).pipe(Effect.scoped, Effect.provide(layerGitContract)),

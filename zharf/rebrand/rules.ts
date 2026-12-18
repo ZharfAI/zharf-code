@@ -454,7 +454,8 @@ export const RULES: readonly Rule[] = [
   // A path ending in the command: ${bin_dir}/t3, bin/t3, $1/t3
   {
     id: "cli-path",
-    find: /(?<=[/\\])t3(?=["'`\s;:)\]%]|\$\/|\\[nrt]|$)/gm,
+    // not refs/t3, the hidden checkpoint refs (kept, gate.ts)
+    find: /(?<=[/\\])(?<!\brefs\/)t3(?=["'`\s;:)\]%]|\$\/|\\[nrt]|$)/gm,
     replace: BRAND.command,
     not: new RegExp(`\\.[ch]$|${SAMPLE_DATA.source}`),
   },
