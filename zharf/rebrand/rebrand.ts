@@ -198,10 +198,14 @@ if (!flag("--no-format")) {
 
 // ── 4. translation catalogs ───────────────────────────────────────────────────────────────
 type Catalog = Record<string, unknown>;
+// Up to T3 Code 0.1.15 desktop depended only on gt-i18n and generated through its own script;
+// from 0.1.16 it has the gt CLI like the other apps.
 const GENERATE: Record<string, readonly string[]> = {
   "apps/web": ["node_modules/gt/bin/main.js", "generate"],
   "apps/mobile": ["node_modules/gt/bin/main.js", "generate"],
-  "apps/desktop": ["scripts/i18n-generate.mjs"],
+  "apps/desktop": NodeFS.existsSync(NodePath.join(root, "apps/desktop/scripts/i18n-generate.mjs"))
+    ? ["scripts/i18n-generate.mjs"]
+    : ["node_modules/gt/bin/main.js", "generate"],
 };
 
 /** A catalog entry compared as text: JSX pieces joined and whitespace collapsed, so a line the
