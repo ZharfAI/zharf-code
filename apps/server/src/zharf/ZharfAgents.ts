@@ -88,14 +88,31 @@ export const signedInKey = (settings: ServerSettings): string | null => {
   return null;
 };
 
-/** The platform's coding models this agent does not already list, as custom models. */
+const gptGeneration = (model: PlatformModel): number =>
+  Number(/^gpt-(\d+(?:\.\d+)?)-(?!.*-pro$)/u.exec(model.id)?.[1] ?? Number.NaN);
+
+/**
+ * The two newest GPT generations. Codex lists OpenAI's models itself, but only those its installed
+ * version knows; a model listed by both is shown once.
+ */
+const newestGpt = (models: ReadonlyArray<PlatformModel>): ReadonlySet<PlatformModel> => {
+  const newest = [...new Set(models.map(gptGeneration))]
+    .filter(Number.isFinite)
+    .toSorted((a, b) => b - a)
+    .slice(0, 2);
+  return new Set(models.filter((model) => newest.includes(gptGeneration(model))));
+};
+
+/** The platform's coding models this agent may not already list, as custom models. */
 const agentModels = (
   agent: ZharfAgent,
   models: ReadonlyArray<PlatformModel>,
-): ReadonlyArray<CustomModelSetting> =>
-  models
-    .filter((model) => model.owned_by !== agent.ownVendor)
+): ReadonlyArray<CustomModelSetting> => {
+  const newest = agent.driver === "codex" ? newestGpt(models) : new Set<PlatformModel>();
+  return models
+    .filter((model) => model.owned_by !== agent.ownVendor || newest.has(model))
     .map((model) => (model.name ? { slug: model.id, name: model.name } : model.id));
+};
 
 const plain = (name: string, value: string): ProviderInstanceEnvironmentVariable => ({
   name,

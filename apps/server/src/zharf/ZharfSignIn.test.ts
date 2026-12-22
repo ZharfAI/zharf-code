@@ -52,6 +52,34 @@ const MODELS = [
     supported_parameters: ["tools"],
   },
   {
+    id: "gpt-6-astra-pro",
+    name: "GPT-6 Astra Pro",
+    owned_by: "OpenAI",
+    output_modalities: ["text"],
+    supported_parameters: ["tools"],
+  },
+  {
+    id: "gpt-5.6-sol",
+    name: "GPT-5.6 Sol",
+    owned_by: "OpenAI",
+    output_modalities: ["text"],
+    supported_parameters: ["tools"],
+  },
+  {
+    id: "gpt-5.5",
+    name: "GPT-5.5",
+    owned_by: "OpenAI",
+    output_modalities: ["text"],
+    supported_parameters: ["tools"],
+  },
+  {
+    id: "gpt-5.4-mini",
+    name: "GPT-5.4 Mini",
+    owned_by: "OpenAI",
+    output_modalities: ["text"],
+    supported_parameters: ["tools"],
+  },
+  {
     id: "glm-5.1",
     name: "GLM 5.1",
     owned_by: "Z.ai",
@@ -288,8 +316,21 @@ describe("Sign in with Zharf", () => {
         expect(variable(signedIn[id], name)).not.toBeUndefined();
       }
       // Coding models only, without the ones the agent already lists itself.
-      expect(modelSlugs(signedIn[ZHARF_CLAUDE_INSTANCE_ID])).toEqual(["gpt-6-astra", "glm-5.1"]);
-      expect(modelSlugs(signedIn[ZHARF_CODEX_INSTANCE_ID])).toEqual(["claude-opus-5.5", "glm-5.1"]);
+      expect(modelSlugs(signedIn[ZHARF_CLAUDE_INSTANCE_ID])).toEqual([
+        "gpt-6-astra",
+        "gpt-6-astra-pro",
+        "gpt-5.6-sol",
+        "gpt-5.5",
+        "gpt-5.4-mini",
+        "glm-5.1",
+      ]);
+      // Codex also gets the two newest GPT generations: an older Codex does not list them.
+      expect(modelSlugs(signedIn[ZHARF_CODEX_INSTANCE_ID])).toEqual([
+        "claude-opus-5.5",
+        "gpt-6-astra",
+        "gpt-5.6-sol",
+        "glm-5.1",
+      ]);
       expect(requests.filter((request) => request === "POST /api/cli/device")).toHaveLength(1);
 
       yield* auth.logout(Effect.void);

@@ -1,11 +1,30 @@
 # Product usage data and diagnostics
 
-Zharf Code sends no product usage data. It has no analytics endpoint, so the events described on
-this page, including [agent feedback](#agent-feedback), go nowhere unless the person running the
-server sets both `T3CODE_TELEMETRY_HOST` and `T3CODE_TELEMETRY_KEY` to a PostHog-compatible
+Zharf Code sends no product usage data: not what you do in it, how often, or with which models. It
+does send Zharf [short problem reports](#problem-reports), which you can turn off.
+
+It has no analytics endpoint, so the other events described on this page, including
+[agent feedback](#agent-feedback), go nowhere unless the person running the server sets both `T3CODE_TELEMETRY_HOST` and `T3CODE_TELEMETRY_KEY` to a PostHog-compatible
 endpoint of their own. With those set, the rest of this page describes what is sent and how to turn
 it off. Prompts, responses, file contents, and credentials are never included (unless you approve an
 agent feedback card with conversation text attached).
+
+## Problem reports
+
+Since version 1.4.0 the server tells `platform.zharf.ai`, at most once a minute:
+
+- that this version of Zharf Code ran, once a day while it is open;
+- that something failed, as one of a fixed list: a sign-in, installing or updating Codex or Claude
+  Code, an agent that does not start, or a turn that ended in an error.
+
+A report holds the app's version, the operating system and processor type, the agent and its
+version, how many times it happened, and a short code for the cause, such as `disk_space` or
+`network`. It never holds your code, prompts, answers, file or project names, paths, or the text of
+an error. While you are signed in with Zharf, reports are sent with your sign-in, so support can see
+what went wrong when you ask for help; otherwise they are anonymous. They are deleted after 90 days.
+
+Turn them off in **Settings → Maintenance → Send problem reports**. Any of the switches under
+[Disable telemetry](#disable-telemetry) turns them off too.
 
 ## Product usage events
 

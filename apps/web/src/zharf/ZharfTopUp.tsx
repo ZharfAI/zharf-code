@@ -22,6 +22,7 @@ import {
 } from "../components/ui/dialog";
 import { Input } from "../components/ui/input";
 import { Spinner } from "../components/ui/spinner";
+import { useFormattingLocale } from "../i18n/I18nProvider";
 import { ensureLocalApi } from "../localApi";
 import { serverEnvironment } from "../state/server";
 import { useEnvironmentScope } from "../state/session";
@@ -57,6 +58,7 @@ export function ZharfTopUpButton({
   readonly className?: string;
 }) {
   const gt = useGT();
+  const numbers = new Intl.NumberFormat(useFormattingLocale(), { maximumFractionDigits: 2 });
   const readOffer = useAtomCommand(serverEnvironment.zharfTopUpOffer, { reportFailure: false });
   const startPayment = useAtomCommand(serverEnvironment.zharfTopUpStart, { reportFailure: false });
   const readPayment = useAtomCommand(serverEnvironment.zharfTopUpStatus, { reportFailure: false });
@@ -181,14 +183,14 @@ export function ZharfTopUpButton({
                       }}
                     >
                       <span className="font-medium tabular-nums">
-                        {gt`${{ amount: amount.zharf }} ZHARF`}
+                        {gt`${{ offered: numbers.format(amount.zharf) }} ZHARF`}
                       </span>
                       <span className="text-xs text-muted-foreground tabular-nums">
-                        {gt`${{ price: amount.totalToman }} Toman`}
+                        {gt`${{ price: numbers.format(amount.totalToman) }} Toman`}
                       </span>
                       {amount.bonusZharf > 0 ? (
                         <span className="text-xs text-success-foreground tabular-nums">
-                          {gt`+${{ bonus: amount.bonusZharf }} ZHARF as a gift`}
+                          {gt`+${{ bonus: numbers.format(amount.bonusZharf) }} ZHARF as a gift`}
                         </span>
                       ) : null}
                     </button>
@@ -196,7 +198,7 @@ export function ZharfTopUpButton({
                 </div>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-xs text-muted-foreground">
-                    {gt`Another amount, from ${{ min: offer.minZharf }} to ${{ max: offer.maxZharf }} ZHARF`}
+                    {gt`Another amount, from ${{ min: numbers.format(offer.minZharf) }} to ${{ max: numbers.format(offer.maxZharf) }} ZHARF`}
                   </span>
                   <Input
                     inputMode="numeric"
@@ -221,7 +223,7 @@ export function ZharfTopUpButton({
             {step.step === "ended" ? (
               <p role="status">
                 {step.payment.state === "paid"
-                  ? gt`${{ amount: step.payment.zharf + step.payment.bonusZharf }} ZHARF was added to your wallet.`
+                  ? gt`${{ added: numbers.format(step.payment.zharf + step.payment.bonusZharf) }} ZHARF was added to your wallet.`
                   : step.payment.state === "cancelled"
                     ? gt`The payment was cancelled at the bank.`
                     : step.payment.state === "expired"
@@ -238,7 +240,7 @@ export function ZharfTopUpButton({
                 ? gt`Opening the bank...`
                 : choice === null
                   ? gt`Pay`
-                  : gt`Pay ${{ price: choice.totalToman }} Toman, tax included`}
+                  : gt`Pay ${{ price: numbers.format(choice.totalToman) }} Toman, tax included`}
             </Button>
           ) : null}
           {step.step === "refused" ? (
