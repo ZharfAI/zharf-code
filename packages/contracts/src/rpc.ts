@@ -438,6 +438,14 @@ import {
   ProviderConsumeResetCreditInput,
   ProviderConsumeResetCreditResult,
 } from "./providerUsageLimits.ts";
+import {
+  ZharfTopUpOffer,
+  ZharfTopUpOfferInput,
+  ZharfTopUpPayment,
+  ZharfTopUpStarted,
+  ZharfTopUpStartInput,
+  ZharfTopUpStatusInput,
+} from "./zharf.ts";
 import { UsagePricing, UsageReadError, UsageSummary, UsageSummaryInput } from "./usage.ts";
 import {
   StorageCleanupReport,
@@ -561,6 +569,9 @@ export const WS_METHODS = {
   providerMcpSignInComplete: "provider.mcpSignIn.complete",
   providerAuthStart: "provider.auth.start",
   providerConsumeResetCredit: "provider.consumeResetCredit",
+  zharfTopUpOffer: "zharf.topUp.offer",
+  zharfTopUpStart: "zharf.topUp.start",
+  zharfTopUpStatus: "zharf.topUp.status",
   providerAuthComplete: "provider.auth.complete",
   chatGptReconnectProfile: "provider.chatgpt.reconnect-profile",
   chatGptImportProfile: "provider.chatgpt.import-profile",
@@ -882,6 +893,24 @@ const WsProviderConsumeResetCreditRpc = Rpc.make(WS_METHODS.providerConsumeReset
   payload: ProviderConsumeResetCreditInput,
   success: ProviderConsumeResetCreditResult,
   error: Schema.Union([ProviderSetupError, UsageLimitSourceError, EnvironmentAuthorizationError]),
+});
+
+const WsZharfTopUpOfferRpc = Rpc.make(WS_METHODS.zharfTopUpOffer, {
+  payload: ZharfTopUpOfferInput,
+  success: ZharfTopUpOffer,
+  error: ProviderSetupRpcError,
+});
+
+const WsZharfTopUpStartRpc = Rpc.make(WS_METHODS.zharfTopUpStart, {
+  payload: ZharfTopUpStartInput,
+  success: ZharfTopUpStarted,
+  error: ProviderSetupRpcError,
+});
+
+const WsZharfTopUpStatusRpc = Rpc.make(WS_METHODS.zharfTopUpStatus, {
+  payload: ZharfTopUpStatusInput,
+  success: ZharfTopUpPayment,
+  error: ProviderSetupRpcError,
 });
 
 const WsProviderAuthStartRpc = Rpc.make(WS_METHODS.providerAuthStart, {
@@ -2718,6 +2747,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsToolsAgentMcpServersRpc,
   WsServerUpdateProviderRpc,
   WsProviderConsumeResetCreditRpc,
+  WsZharfTopUpOfferRpc,
+  WsZharfTopUpStartRpc,
+  WsZharfTopUpStatusRpc,
   WsProviderAuthStartRpc,
   WsProviderAuthCompleteRpc,
   WsChatGptReconnectProfileRpc,

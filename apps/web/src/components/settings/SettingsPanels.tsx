@@ -2527,6 +2527,36 @@ export function MaintenanceSettingsPanel() {
             />
           }
         />
+        <SettingsRow
+          serverScoped
+          settingKeys={["zharfMediaTools"]}
+          {...setting("zharf-media-tools")}
+          description={gt`Agents can make pictures, speech, music and video on your Zharf account when you ask for them. Each is paid from your wallet, not your plan. Threads in Supervised or Plan mode cannot use them.`}
+          control={
+            <ScopedSwitch
+              settingKeys={["zharfMediaTools"]}
+              checked={settings.zharfMediaTools}
+              onCheckedChange={(checked) => updateSettings({ zharfMediaTools: Boolean(checked) })}
+              aria-label={gt`Picture, voice and video tools`}
+            />
+          }
+        />
+        <SettingsRow
+          serverScoped
+          settingKeys={["zharfProblemReports"]}
+          {...setting("zharf-problem-reports")}
+          description={gt`Tell Zharf which version you use and what failed in it, such as an install or a sign-in, by a short code. Never your code, messages, file names or error texts. While you are signed in, reports carry your account, so support can help you.`}
+          control={
+            <ScopedSwitch
+              settingKeys={["zharfProblemReports"]}
+              checked={settings.zharfProblemReports}
+              onCheckedChange={(checked) =>
+                updateSettings({ zharfProblemReports: Boolean(checked) })
+              }
+              aria-label={gt`Send problem reports`}
+            />
+          }
+        />
         <BackgroundActivitySettingsRow />
         <SettingsRow
           serverScoped

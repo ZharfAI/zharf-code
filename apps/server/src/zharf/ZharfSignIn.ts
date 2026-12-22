@@ -49,6 +49,7 @@ import {
   zharfUsageLimits,
 } from "./ZharfPlan.ts";
 import * as ZharfPlatform from "./ZharfPlatform.ts";
+import { plainCode, ZharfReports, layer as layerReports } from "./ZharfReports.ts";
 
 /** Every live Zharf agent's balance read: they share one key, so a change is read by all. */
 export interface BalanceChecks {
@@ -77,6 +78,7 @@ export class ZharfSignIn extends Context.Service<
     readonly auth: (instanceId: ProviderInstanceId) => ProviderAuthController | undefined;
     readonly platform: string;
     readonly balances: BalanceChecks;
+    readonly report: ZharfReports["Service"]["note"];
   }
 >()("t3/zharf/ZharfSignIn") {}
 
@@ -224,6 +226,7 @@ const make = Effect.gen(function* () {
   const httpClient = yield* HttpClient.HttpClient;
   const environment = yield* HostProcess.Environment;
   const platform = ZharfPlatform.platformUrl(environment);
+  const { note } = yield* ZharfReports;
   const context = yield* Effect.context<
     Settings.ServerSettingsService | ServerConfig.ServerConfig | Path.Path
   >();
@@ -321,6 +324,12 @@ const make = Effect.gen(function* () {
           yield* saveKey(key, models);
         },
         Effect.provideService(HttpClient.HttpClient, httpClient),
+        Effect.tapError((error) =>
+          note({
+            event: "sign_in_failed",
+            code: plainCode(isPlatformError(error) ? error.code : "not_saved"),
+          }),
+        ),
         Effect.mapError(setupError(agent.instanceId, "authenticate")),
       ),
       logout: saveKey(null).pipe(Effect.mapError(setupError(agent.instanceId, "logout"))),
@@ -332,10 +341,11 @@ const make = Effect.gen(function* () {
     auth: (instanceId) => flows.get(instanceId),
     platform,
     balances: makeBalanceChecks(),
+    report: note,
   } satisfies ZharfSignIn["Service"];
 });
 
-export const layer = Layer.effect(ZharfSignIn, make);
+export const layer = Layer.effect(ZharfSignIn, make).pipe(Layer.provide(layerReports));
 
 /** What the platform last said about the key: nothing yet (or unreachable), its balance, or no. */
 type KeyState =
@@ -348,6 +358,9 @@ type KeyState =
   | { readonly kind: "refused" };
 
 const BALANCE_INTERVAL = "5 minutes";
+/** How often a payment under way is looked at; the platform closes an unpaid one after 30 minutes. */
+const PAYMENT_CHECK = "15 seconds";
+const PAYMENT_WAIT = "35 minutes";
 /** After a turn, the balance is read again at most this often. */
 const TURN_REFRESH_MS = 15_000;
 
@@ -509,6 +522,11 @@ export const withZharfSignIn = <Config, R, UsageR>(
       model: string | undefined,
     ) {
       const refusal = parseZharfRefusal(failure, signIn.platform);
+      yield* signIn.report({
+        event: "turn_failed",
+        agent: agent.driver === "codex" ? "codex" : "claude",
+        code: refusal === null ? plainCode(failure.code, failure.class) : "refused",
+      });
       if (refusal === null || !signedIn) return failure;
       yield* refreshBalances;
       const current = yield* SubscriptionRef.get(state);
@@ -521,11 +539,11 @@ export const withZharfSignIn = <Config, R, UsageR>(
       if (code === null) return failure;
       return zharfRefusalFailure({ code, balance, now: yield* Clock.currentTimeMillis });
     });
-    const toggleWallet = (on: boolean) =>
-      ZharfPlatform.setWalletAfterPlan(signIn.platform, key, on).pipe(
+    const onPlatform = <A>(
+      call: Effect.Effect<A, ZharfPlatform.ZharfPlatformError, HttpClient.HttpClient>,
+    ) =>
+      call.pipe(
         Effect.provideService(HttpClient.HttpClient, http),
-        Effect.andThen(refreshBalances),
-        Effect.as("reset" as const),
         Effect.mapError(
           (error) =>
             new ProviderDriverError({
@@ -536,6 +554,34 @@ export const withZharfSignIn = <Config, R, UsageR>(
             }),
         ),
       );
+    const toggleWallet = (on: boolean) =>
+      onPlatform(ZharfPlatform.setWalletAfterPlan(signIn.platform, key, on)).pipe(
+        Effect.andThen(refreshBalances),
+        Effect.as("reset" as const),
+      );
+    const topUpStatus = (paymentId: string) =>
+      onPlatform(ZharfPlatform.topUpStatus(signIn.platform, key, paymentId)).pipe(
+        Effect.tap((payment) => (payment.state === "paid" ? refreshBalances : Effect.void)),
+      );
+    // The app may be closed while the user is at the bank: the balance is read once they have paid.
+    const followPayment = (paymentId: string) =>
+      topUpStatus(paymentId).pipe(
+        Effect.orElseSucceed(() => null),
+        Effect.repeat({
+          schedule: Schedule.spaced(PAYMENT_CHECK),
+          until: (payment) => payment !== null && payment.state !== "open",
+        }),
+        Effect.timeout(PAYMENT_WAIT),
+        Effect.ignore,
+      );
+    const zharfTopUp: NonNullable<ProviderInstance["zharfTopUp"]> = {
+      offer: onPlatform(ZharfPlatform.topUpOffer(signIn.platform, key)),
+      start: (zharf, bonus) =>
+        onPlatform(ZharfPlatform.startTopUp(signIn.platform, key, zharf, bonus)).pipe(
+          Effect.tap(({ payment }) => followPayment(payment.id).pipe(Effect.forkIn(scope))),
+        ),
+      status: topUpStatus,
+    };
     const patch = <S extends ServerProvider>(snapshot: S) =>
       SubscriptionRef.get(state).pipe(
         Effect.map((current) => withZharfAuth(signedIn, signIn.platform, current)(snapshot)),
@@ -582,6 +628,7 @@ export const withZharfSignIn = <Config, R, UsageR>(
         creditId === ZHARF_WALLET_ON_CREDIT_ID || creditId === ZHARF_WALLET_OFF_CREDIT_ID
           ? toggleWallet(creditId === ZHARF_WALLET_ON_CREDIT_ID)
           : Effect.succeed("noCredit" as const),
+      ...(signedIn ? { zharfTopUp } : {}),
     };
     return patched;
   }),

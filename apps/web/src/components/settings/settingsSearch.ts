@@ -968,6 +968,20 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("phone mobile console zharf platform remote control drive away")],
   },
   {
+    id: "zharf-media-tools",
+    title: msg("Picture, voice and video tools"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [msg("image picture speech voice music video generate zharf wallet agents")],
+  },
+  {
+    id: "zharf-problem-reports",
+    title: msg("Send problem reports"),
+    to: "/settings/maintenance",
+    scope: "environment-defaults",
+    searchTerms: [msg("telemetry diagnostics error report privacy version support zharf")],
+  },
+  {
     id: "keep-awake-while-agents-work",
     title: msg("Keep awake while agents work"),
     to: "/settings/maintenance",

@@ -2,11 +2,14 @@
  * platform.zharf.ai as Zharf Code uses it: the device sign-in that yields an API key, and the
  * model list the Zharf agents offer. The platform's own docs: docs/zharf-code.md in zharf-platform.
  */
+import type { ZharfTopUpOffer, ZharfTopUpPayment } from "@t3tools/contracts";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+
+import packageJson from "../../package.json" with { type: "json" };
 
 const ZHARF_PLATFORM_URL = "https://platform.zharf.ai";
 
@@ -19,6 +22,8 @@ export class ZharfPlatformError extends Schema.TaggedError<ZharfPlatformError>()
   {
     /** Safe to show: the platform's own message, or ours. Never key material. */
     detail: Schema.String,
+    /** Why, as a short code for ZharfReports. */
+    code: Schema.optional(Schema.String),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {}
@@ -55,8 +60,13 @@ const failureDetail = (response: HttpClientResponse.HttpClientResponse, fallback
 const unreachable = (cause: unknown) =>
   new ZharfPlatformError({
     detail: "Could not reach platform.zharf.ai. Check the connection and try again.",
+    code: "unreachable",
     cause,
   });
+
+/** Names this app and its version to the platform, so a refused call can be told from its source. */
+const USER_AGENT = `zharf-code/${packageJson.version}`;
+export const named = HttpClientRequest.setHeader("user-agent", USER_AGENT);
 
 /**
  * Sends a request, and sends it again while no reply comes back: a connection that took longer
@@ -69,7 +79,7 @@ const send = Effect.fn("ZharfPlatform.send")(function* (
 ) {
   const client = yield* HttpClient.HttpClient;
   return yield* client
-    .execute(request)
+    .execute(named(request))
     .pipe(
       Effect.timeout(timeout),
       Effect.retry({ times: 2, schedule: Schedule.exponential("1 second") }),
@@ -92,6 +102,7 @@ export const startDevice = Effect.fn("ZharfPlatform.startDevice")(function* (
   if (response.status === 429) {
     return yield* new ZharfPlatformError({
       detail: "Too many sign-in attempts from this network. Wait a while and try again.",
+      code: "rate_limited",
     });
   }
   if (response.status < 200 || response.status >= 300) {
@@ -125,6 +136,7 @@ export const awaitDeviceKey = Effect.fn("ZharfPlatform.awaitDeviceKey")(function
     const response = yield* client
       .execute(
         HttpClientRequest.post(`${baseUrl}/api/cli/token`).pipe(
+          named,
           HttpClientRequest.bodyJsonUnsafe({ device_code: device.device_code }),
         ),
       )
@@ -135,11 +147,15 @@ export const awaitDeviceKey = Effect.fn("ZharfPlatform.awaitDeviceKey")(function
       );
     if (response === undefined || response.status === 428 || response.status >= 500) continue;
     if (response.status === 403) {
-      return yield* new ZharfPlatformError({ detail: "The sign-in was refused on the platform." });
+      return yield* new ZharfPlatformError({
+        detail: "The sign-in was refused on the platform.",
+        code: "refused",
+      });
     }
     if (response.status === 410) {
       return yield* new ZharfPlatformError({
         detail: "The sign-in code expired or was already used. Sign in again.",
+        code: "expired",
       });
     }
     if (response.status < 200 || response.status >= 300) {
@@ -294,4 +310,127 @@ export const planModels = Effect.fn("ZharfPlatform.planModels")(function* (baseU
     ),
   );
   return body.models ?? {};
+});
+
+const unexpected = (cause: unknown) =>
+  new ZharfPlatformError({ detail: "The platform sent an unexpected reply.", cause });
+
+/** Reads a reply the platform accepted, or fails with the platform's own words. */
+const accepted = <A, R>(
+  response: HttpClientResponse.HttpClientResponse,
+  body: Schema.Codec<A, unknown, R>,
+  refused: string,
+) =>
+  response.status >= 200 && response.status < 300
+    ? HttpClientResponse.schemaBodyJson(body)(response).pipe(Effect.mapError(unexpected))
+    : failureDetail(response, `${refused} (${response.status}).`).pipe(
+        Effect.flatMap((detail) => Effect.fail(new ZharfPlatformError({ detail }))),
+      );
+
+const TopUpOffer = Schema.Struct({
+  open: Schema.Boolean,
+  min_zharf: Schema.Number,
+  max_zharf: Schema.Number,
+  zharf_toman: Schema.Number,
+  vat_bp: Schema.Number,
+  amounts: Schema.Array(
+    Schema.Struct({
+      zharf: Schema.Number,
+      total_toman: Schema.Number,
+      bonus_zharf: Schema.Number,
+    }),
+  ),
+  wallet_url: Schema.String,
+});
+
+/** What may be bought and for how much (GET /v1/topup), for a key a sign-in made. */
+export const topUpOffer = Effect.fn("ZharfPlatform.topUpOffer")(function* (
+  baseUrl: string,
+  key: string,
+) {
+  const response = yield* send(
+    HttpClientRequest.get(`${baseUrl}/v1/topup`).pipe(HttpClientRequest.bearerToken(key)),
+    "20 seconds",
+  );
+  const offer = yield* accepted(response, TopUpOffer, "The platform did not give its prices");
+  return {
+    open: offer.open,
+    minZharf: offer.min_zharf,
+    maxZharf: offer.max_zharf,
+    zharfToman: offer.zharf_toman,
+    vatBp: offer.vat_bp,
+    amounts: offer.amounts.map((amount) => ({
+      zharf: amount.zharf,
+      totalToman: amount.total_toman,
+      bonusZharf: amount.bonus_zharf,
+    })),
+    walletUrl: offer.wallet_url,
+  } satisfies ZharfTopUpOffer;
+});
+
+const Payment = Schema.Struct({
+  id: Schema.String,
+  zharf: Schema.Number,
+  bonus_zharf: Schema.NullOr(Schema.Number),
+  total_toman: Schema.Number,
+  status: Schema.String,
+});
+
+const ENDED = new Set(["paid", "cancelled", "failed", "expired"]);
+
+const paymentOf = (payment: typeof Payment.Type): ZharfTopUpPayment => ({
+  id: payment.id,
+  zharf: payment.zharf,
+  bonusZharf: payment.bonus_zharf ?? 0,
+  totalToman: payment.total_toman,
+  // created, redirected and verifying: the bank has not answered yet.
+  state: ENDED.has(payment.status) ? (payment.status as ZharfTopUpPayment["state"]) : "open",
+});
+
+/**
+ * Starts a payment (POST /v1/topup) and gives the bank page's address. Sent once: every start is a
+ * payment, so after a lost reply the user presses the button again and the unused one expires.
+ */
+export const startTopUp = Effect.fn("ZharfPlatform.startTopUp")(function* (
+  baseUrl: string,
+  key: string,
+  zharf: number,
+  bonus: boolean,
+) {
+  const client = yield* HttpClient.HttpClient;
+  const response = yield* client
+    .execute(
+      HttpClientRequest.post(`${baseUrl}/v1/topup`).pipe(
+        named,
+        HttpClientRequest.bearerToken(key),
+        HttpClientRequest.bodyJsonUnsafe({ zharf, bonus }),
+      ),
+    )
+    .pipe(Effect.timeout("45 seconds"), Effect.mapError(unreachable));
+  const started = yield* accepted(
+    response,
+    Schema.Struct({ payment: Payment, redirect_url: Schema.String }),
+    "The platform did not start the payment",
+  );
+  return { payment: paymentOf(started.payment), payUrl: started.redirect_url };
+});
+
+/** How a payment stands (GET /v1/topup/:id). */
+export const topUpStatus = Effect.fn("ZharfPlatform.topUpStatus")(function* (
+  baseUrl: string,
+  key: string,
+  paymentId: string,
+) {
+  const response = yield* send(
+    HttpClientRequest.get(`${baseUrl}/v1/topup/${encodeURIComponent(paymentId)}`).pipe(
+      HttpClientRequest.bearerToken(key),
+    ),
+    "20 seconds",
+  );
+  const { payment } = yield* accepted(
+    response,
+    Schema.Struct({ payment: Payment }),
+    "The platform did not say how the payment stands",
+  );
+  return paymentOf(payment);
 });

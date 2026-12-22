@@ -8,6 +8,7 @@ import {
   type ProviderInstanceConfig,
   ProviderInstanceId,
   type ProviderInstanceEnvironmentVariable,
+  type ServerSettings,
 } from "@t3tools/contracts";
 
 import type { PlatformModel } from "./ZharfPlatform.ts";
@@ -75,6 +76,17 @@ export const ZHARF_AGENTS: ReadonlyArray<ZharfAgent> = [
 
 export const zharfAgent = (instanceId: ProviderInstanceId): ZharfAgent | undefined =>
   ZHARF_AGENTS.find((agent) => agent.instanceId === instanceId);
+
+/** The platform key the sign-in saved, or null when Zharf is signed out here. */
+export const signedInKey = (settings: ServerSettings): string | null => {
+  for (const agent of ZHARF_AGENTS) {
+    const value = settings.providerInstances[agent.instanceId]?.environment?.find(
+      (variable) => variable.name === agent.keyVariable,
+    )?.value;
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+};
 
 /** The platform's coding models this agent does not already list, as custom models. */
 const agentModels = (

@@ -508,6 +508,7 @@ describe("withZharfSignIn", () => {
     auth: () => undefined,
     platform: PLATFORM,
     balances: ZharfSignIn.makeBalanceChecks(),
+    report: () => Effect.void,
   }));
 
   interface FakePlatform {

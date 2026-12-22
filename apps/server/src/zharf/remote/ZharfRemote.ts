@@ -37,7 +37,7 @@ import { forkParked } from "../../serverActivation.ts";
 import * as ServerRuntimeStartup from "../../serverRuntimeStartup.ts";
 import * as Settings from "../../serverSettings.ts";
 import { subscribeOrchestrationV2Shell, subscribeOrchestrationV2Thread } from "../../ws.ts";
-import { ZHARF_AGENTS } from "../ZharfAgents.ts";
+import { signedInKey, ZHARF_AGENTS } from "../ZharfAgents.ts";
 import { platformUrl } from "../ZharfPlatform.ts";
 import { RemoteBridge, RemoteRefusal } from "./RemoteBridge.ts";
 import {
@@ -416,17 +416,6 @@ const hostInfo = (platform: NodeJS.Platform): RemoteHostInfo => ({
   app: "zharf-code",
   version: packageJson.version,
 });
-
-/** The platform key Zharf Code signed in with: the Zharf agents' own variable. */
-const signedInKey = (settings: ServerSettings): string | null => {
-  for (const agent of ZHARF_AGENTS) {
-    const value = settings.providerInstances[agent.instanceId]?.environment?.find(
-      (variable) => variable.name === agent.keyVariable,
-    )?.value;
-    if (typeof value === "string" && value.trim()) return value.trim();
-  }
-  return null;
-};
 
 export const layer = Layer.effectDiscard(
   Effect.gen(function* () {

@@ -1486,6 +1486,13 @@ export const ServerSettings = Schema.Struct({
    * can drive its threads (apps/server/src/zharf/remote). Off until turned on here.
    */
   zharfRemoteControl: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
+  /**
+   * Zharf: agents may make pictures, speech, music and video on platform.zharf.ai while Zharf is
+   * signed in (apps/server/src/mcp/toolkits/zharfMedia). Each is paid from the wallet.
+   */
+  zharfMediaTools: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  /** Zharf: the version in use and what failed in it, by short code (apps/server/src/zharf/ZharfReports.ts). */
+  zharfProblemReports: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   /** New Zharf Connect device keys wait for approval from someone already trusted here. */
   requireConnectDeviceApproval: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
@@ -2242,6 +2249,8 @@ export const ServerSettingsPatch = Schema.Struct({
   continueThreadsAfterServerUpdate: Schema.optionalKey(Schema.Boolean),
   keepAwakeWhileAgentsWork: Schema.optionalKey(Schema.Boolean),
   zharfRemoteControl: Schema.optionalKey(Schema.Boolean),
+  zharfMediaTools: Schema.optionalKey(Schema.Boolean),
+  zharfProblemReports: Schema.optionalKey(Schema.Boolean),
   requireConnectDeviceApproval: Schema.optionalKey(Schema.Boolean),
   enableAgentBrowserAccess: Schema.optionalKey(Schema.Boolean),
   enablePreviewTunnel: Schema.optionalKey(Schema.Boolean),

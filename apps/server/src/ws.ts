@@ -105,6 +105,7 @@ import {
   ProjectWriteFileError,
   ProjectMutationError,
   ProviderUploadFeedbackError,
+  type ProviderInstanceId,
   ProviderSetupError,
   RelayClientInstallFailedError,
   type RelayClientInstallProgressEvent,
@@ -2133,6 +2134,18 @@ export const layerWsRpc = (
       const portDiscovery = yield* PortScanner.PortDiscovery;
       const providerRegistry = yield* ProviderRegistry.ProviderRegistry;
       const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;
+      const zharfTopUpError = (instanceId: ProviderInstanceId) => (error: { detail: string }) =>
+        new ProviderSetupError({ instanceId, operation: "top-up", detail: error.detail });
+      const zharfTopUpOf = (instanceId: ProviderInstanceId) =>
+        providerInstances
+          .getInstance(instanceId)
+          .pipe(
+            Effect.flatMap((instance) =>
+              instance?.zharfTopUp === undefined
+                ? Effect.fail({ detail: "Sign in with your Zharf account first." })
+                : Effect.succeed(instance.zharfTopUp),
+            ),
+          );
       const acpRegistryCatalog = yield* AcpRegistrySupport.AcpRegistryCatalog;
       const acpRegistryRuntimeCoordinator =
         yield* AcpRegistryRuntimeCoordinator.AcpRegistryRuntimeCoordinator;
@@ -3563,6 +3576,21 @@ export const layerWsRpc = (
             );
             return { outcome };
           }),
+        [WS_METHODS.zharfTopUpOffer]: (input) =>
+          zharfTopUpOf(input.instanceId).pipe(
+            Effect.flatMap((topUp) => topUp.offer),
+            Effect.mapError(zharfTopUpError(input.instanceId)),
+          ),
+        [WS_METHODS.zharfTopUpStart]: (input) =>
+          zharfTopUpOf(input.instanceId).pipe(
+            Effect.flatMap((topUp) => topUp.start(input.zharf, input.bonus)),
+            Effect.mapError(zharfTopUpError(input.instanceId)),
+          ),
+        [WS_METHODS.zharfTopUpStatus]: (input) =>
+          zharfTopUpOf(input.instanceId).pipe(
+            Effect.flatMap((topUp) => topUp.status(input.paymentId)),
+            Effect.mapError(zharfTopUpError(input.instanceId)),
+          ),
         [WS_METHODS.providerAuthStart]: (input) => providerAuth.start(input, currentSessionId),
         [WS_METHODS.providerAuthRespond]: (input) =>
           Effect.annotateCurrentSpan({ instanceId: input.instanceId }).pipe(

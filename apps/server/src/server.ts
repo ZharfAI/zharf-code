@@ -110,6 +110,7 @@ import * as McpHttpServer from "./mcp/McpHttpServer.ts";
 import * as PeerForwarding from "./peer/PeerForwarding.ts";
 import * as RemoteDelegation from "./peer/RemoteDelegation.ts";
 import * as ZharfRemote from "./zharf/remote/ZharfRemote.ts";
+import * as ZharfReports from "./zharf/ZharfReports.ts";
 import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
 import * as PeerClientPairingHttp from "./peer/http.ts";
 import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
@@ -1000,6 +1001,8 @@ const layerMakeRoutes = Layer.mergeAll(
   ),
   // Zharf: remote control from the console and the phone apps, while its setting is on.
   ZharfRemote.layer,
+  // Zharf: the version in use and what failed, by short code, while its setting is on.
+  ZharfReports.layerWatch,
 ).pipe(
   Layer.provide(
     PullRequestReviewGuideService.layer.pipe(Layer.provide(PullRequestReviewGuides.layer)),
