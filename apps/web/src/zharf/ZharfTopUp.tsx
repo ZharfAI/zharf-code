@@ -30,7 +30,11 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { topUpChoice, wholeAmount } from "./zharfTopUpAmount";
 
 const CHECK_PAYMENT_MS = 4_000;
-const openPage = (url: string) => void ensureLocalApi().shell.openExternal(url);
+/** A browser may block the new window; the dialog then still has the button that opens the page. */
+const openPage = (url: string) =>
+  void ensureLocalApi()
+    .shell.openExternal(url)
+    .catch(() => undefined);
 
 type Step =
   | { readonly step: "loading" }
@@ -149,13 +153,15 @@ export function ZharfTopUpButton({
           <DialogTitle>
             <T>Top up your wallet</T>
           </DialogTitle>
-          <DialogDescription>
-            {step.step === "paying" ? (
-              <T>Finish the payment in your browser. The result shows here by itself.</T>
-            ) : (
-              <T>You pay with your bank card, on the bank's own page in your browser.</T>
-            )}
-          </DialogDescription>
+          {step.step === "ended" ? null : (
+            <DialogDescription>
+              {step.step === "paying" ? (
+                <T>Finish the payment in your browser. The result shows here by itself.</T>
+              ) : (
+                <T>You pay with your bank card, on the bank's own page in your browser.</T>
+              )}
+            </DialogDescription>
+          )}
         </DialogHeader>
         <DialogPanel>
           <div className="flex flex-col gap-3 text-sm">
@@ -182,14 +188,14 @@ export function ZharfTopUpButton({
                         setChosen(amount.zharf);
                       }}
                     >
-                      <span className="font-medium tabular-nums">
+                      <span className="font-medium">
                         {gt`${{ offered: numbers.format(amount.zharf) }} ZHARF`}
                       </span>
-                      <span className="text-xs text-muted-foreground tabular-nums">
+                      <span className="text-xs text-muted-foreground">
                         {gt`${{ price: numbers.format(amount.totalToman) }} Toman`}
                       </span>
                       {amount.bonusZharf > 0 ? (
-                        <span className="text-xs text-success-foreground tabular-nums">
+                        <span className="text-xs text-success-foreground">
                           {gt`+${{ bonus: numbers.format(amount.bonusZharf) }} ZHARF as a gift`}
                         </span>
                       ) : null}
