@@ -10,7 +10,7 @@ conflicts.
   and never edited by hand. Its parents are the previous rebranded commit and the upstream tag,
   so the history stays connected to T3 Code's.
 - **`main`**: `upstream-rebranded` plus the fork's own commits (the Zharf sign-in and agents,
-  update and download addresses, release workflows, analytics off). Releases are cut from here.
+  update and download addresses, release workflows, analytics off, problem reports). Releases are cut from here.
 - **Versions** are Zharf Code's own, from `1.0.0`: a fix bumps the patch (`1.0.1`), and features
   or a new T3 Code base bump the minor (`1.1.0`). Tags are `v1.0.0`. `zharf/upstream-version`
   names the T3 Code release `main` is built on (set it when merging a sync); the release notes
@@ -82,7 +82,9 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
 - **Models**: neither agent lists the platform's models by itself (Claude Code's gateway
   discovery did not, Codex lists its own catalogue), and the app refuses a model the instance
   does not advertise. So the platform's coding models (text out, tool calls) are written into
-  each instance's `customModels`; DeepSeek, GLM and GPT models then run in both agents.
+  each instance's `customModels`; DeepSeek, GLM and GPT models then run in both agents. Codex also
+  gets the platform's two newest GPT generations, which an older Codex does not list (on
+  2026-12-22 our mirror still gave out Codex 0.172, which had no GPT-6.3 Astra).
 
 **Sign in with Zharf** (`apps/server/src/zharf/`, hooked in from `builtInDrivers.ts`,
 `ProviderInstanceRegistryHydration.ts` and the welcome page):
@@ -130,6 +132,28 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
   read just after and the model's tier (`GET /api/plans`).
 - The switch rides the reset-credit request (`provider.consumeResetCredit`) with the ids in
   `@t3tools/shared/zharfPlan`, so it needs no request of its own.
+
+**Top-up** (`ZharfTopUp.tsx`, `ZharfSignIn.ts`; the platform's `/v1/topup`): both «افزایش اعتبار»
+buttons open a dialog with the platform's amounts, start the payment and open the bank's page in the
+browser. The server asks how it ended every 15 seconds and reads the balance once it is paid, so the
+wallet is right even when the app was closed meanwhile. Starting is never sent twice: every start is
+a payment. A pasted key cannot start one and opens the wallet page.
+
+**Media tools** (`apps/server/src/mcp/toolkits/zharfMedia/`, `ZharfTools.ts`): every agent in a
+thread, the user's own Claude Code and Codex included, gets `zharf_make_image` and its siblings from
+Zharf Code's own MCP server while Zharf is signed in and `zharfMediaTools` is on. They call the
+platform's MCP server (`POST /mcp`) with the sign-in's key and save what comes back as files.
+
+- Always paid from the wallet: a plan covers text only. So they refuse threads in Supervised and
+  Plan mode, where nothing on the agent's side would ask first.
+- Everything is checked before the paid call: the files read and the folder written must be inside
+  the thread's folder (anywhere in Full access), symlinks followed. Nothing is ever overwritten.
+- A paid call is never sent twice. Work over 45 seconds comes back as a job, which `check_job` follows
+  for 10 minutes; then the agent gets a `jobId` to go on with.
+
+**Problem reports** (`ZharfReports.ts`): to the platform's `POST /api/app-reports`. What is sent, and
+the switches, are in `docs/user/telemetry.md`; keep that page true when adding one. The platform keeps
+the same closed lists (`src/toolSupport.ts`), so a new event or agent is added there first.
 
 ## Updates
 

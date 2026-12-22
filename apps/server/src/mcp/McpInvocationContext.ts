@@ -171,6 +171,8 @@ export interface McpInvocationScope {
   readonly workflows?: boolean;
   /** True while Labs → Thread groups is on here; `/mcp` reads it per request. Unset is off. */
   readonly threadGroups?: boolean;
+  /** Zharf: true while its media tools are on and Zharf is signed in; `/mcp` reads it per request. */
+  readonly zharfMedia?: boolean;
   /**
    * The origin this `/mcp` request reached, e.g. a Zharf Connect tunnel. Hosted clients cannot
    * see the URL they were configured with, so links they must fetch carry it. Unset in-process.
@@ -235,6 +237,13 @@ export const hiddenWithoutBackgroundWait = (): boolean => {
   return (
     scope === undefined || (scope.thread !== undefined && scope.capabilities.has("background-wait"))
   );
+};
+
+/** Zharf: `McpSchema.EnabledWhen` for the paid media tools, for threads here while signed in. */
+export const hiddenWithoutZharfMedia = (): boolean => {
+  const fiber = Fiber.getCurrent();
+  const scope = fiber && Context.getOrUndefined(fiber.context, McpInvocationContext);
+  return scope === undefined || (scope.thread !== undefined && scope.zharfMedia === true);
 };
 
 /** `McpSchema.EnabledWhen` for tools only a client outside a thread drives, such as the CLI. */

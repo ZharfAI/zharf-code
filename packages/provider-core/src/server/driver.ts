@@ -1,6 +1,9 @@
 // Context tags are runtime singletons; drivers need multiple instances.
 import type {
   ProviderConsumeResetCreditOutcome,
+  ZharfTopUpOffer,
+  ZharfTopUpPayment,
+  ZharfTopUpStarted,
   AcpRegistryListSessionsResult,
   AcpRegistryListProvidersResult,
   AcpRegistryOperationError,
@@ -73,6 +76,15 @@ export interface ProviderInstance {
   readonly consumeResetCredit?: (
     creditId: string | undefined,
   ) => Effect.Effect<ProviderConsumeResetCreditOutcome, ProviderDriverError>;
+  /** Zharf: tops up the wallet the instance's key spends; only the Zharf agents have it. */
+  readonly zharfTopUp?: {
+    readonly offer: Effect.Effect<ZharfTopUpOffer, ProviderDriverError>;
+    readonly start: (
+      zharf: number,
+      bonus: boolean,
+    ) => Effect.Effect<ZharfTopUpStarted, ProviderDriverError>;
+    readonly status: (paymentId: string) => Effect.Effect<ZharfTopUpPayment, ProviderDriverError>;
+  };
   readonly orchestrationAdapter: ProviderAdapter.ProviderAdapterV2["Service"];
   readonly textGeneration: ProviderTextGeneration;
   /** Its text generation can investigate a checkout read-only, which review guides need. */

@@ -29,6 +29,7 @@ import type { ComposerBannerStackItem } from "../components/chat/ComposerBannerS
 import { Button } from "../components/ui/button";
 import { Switch } from "../components/ui/switch";
 import { toastManager } from "../components/ui/toast";
+import { ZharfTopUpButton } from "./ZharfTopUp";
 import {
   zharfPayer,
   zharfRefusalDescription,
@@ -102,14 +103,13 @@ export function ZharfWalletDetails({
           {gt`${{ amount: zharfWalletAmount(wallet) }} ZHARF`}
         </span>
         {platform ? (
-          <Button
-            size="xs"
-            variant="ghost"
+          <ZharfTopUpButton
+            environmentId={environmentId}
+            instanceId={instanceId}
+            platform={platform}
+            byHandMadeKey={wallet.apiKey === true}
             className="ms-auto"
-            onClick={() => openPage(`${platform}/wallet`)}
-          >
-            {gt({ context: "button, adds credit to a Zharf wallet" })`Top up`}
-          </Button>
+          />
         ) : null}
       </span>
       {wallet.paysAfterLimits !== undefined ? (
@@ -163,9 +163,12 @@ function RefusalActions({
         </Button>
       ) : null}
       {platform && walletPays ? (
-        <Button size="xs" variant="ghost" onClick={() => openPage(`${platform}/wallet`)}>
-          {gt({ context: "button, adds credit to a Zharf wallet" })`Top up`}
-        </Button>
+        <ZharfTopUpButton
+          environmentId={environmentId}
+          instanceId={provider.instanceId}
+          platform={platform}
+          byHandMadeKey={wallet?.apiKey === true}
+        />
       ) : null}
       {platform ? (
         <Button size="xs" variant="ghost" onClick={() => openPage(`${platform}/plans`)}>

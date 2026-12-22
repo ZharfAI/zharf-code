@@ -60,8 +60,9 @@ setup stays untouched. The Zharf agents are this, already set up for platform.zh
 ## Where do my code and prompts go?
 
 To the model provider of the agent you use: Anthropic or OpenAI with your own subscription,
-platform.zharf.ai with the Zharf agents, and so on. Zharf Code itself sends no usage analytics.
-[Product usage data](./telemetry.md)
+platform.zharf.ai with the Zharf agents, and so on. Zharf Code itself sends no usage analytics, only
+short [problem reports](./telemetry.md#problem-reports) without code or prompts, which you can turn
+off.
 
 ## How do I use Zharf Code remotely?
 

@@ -2333,6 +2333,20 @@ export function createServerEnvironmentAtoms<R, E>(
         key: ({ environmentId, input }) => JSON.stringify([environmentId, input]),
       },
     }),
+    zharfTopUpOffer: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:zharf-top-up-offer",
+      tag: WS_METHODS.zharfTopUpOffer,
+    }),
+    // Each start is a payment: two clicks in a row must not open two.
+    zharfTopUpStart: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:zharf-top-up-start",
+      tag: WS_METHODS.zharfTopUpStart,
+      concurrency: { mode: "singleFlight", key: ({ environmentId }) => environmentId },
+    }),
+    zharfTopUpStatus: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:zharf-top-up-status",
+      tag: WS_METHODS.zharfTopUpStatus,
+    }),
     refreshProviders: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:refresh-providers",
       tag: WS_METHODS.serverRefreshProviders,
