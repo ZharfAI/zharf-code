@@ -2681,7 +2681,7 @@ export function AboutSettingsPanel() {
           {...setting("privacy-policy")}
           description={
             telemetryOff === undefined
-              ? gt`How we handle your data, including the pseudonymous product usage data Zharf Code collects.`
+              ? gt`How we handle your data, including the usage data and problem reports Zharf Code sends.`
               : gt`How we handle your data. ${{ telemetryOff }}`
           }
           control={
