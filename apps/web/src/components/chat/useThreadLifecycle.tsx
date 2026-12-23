@@ -21,6 +21,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
   type EnvironmentId,
+  type PlanId,
   type ProviderDriverKind,
   type ScopedThreadRef,
   type ThreadId,
@@ -125,6 +126,7 @@ interface ThreadLifecycleInput {
   readonly activeProjectCwd: string | null;
   readonly serverConfig: EnvironmentServerConfig | null;
   readonly runtimeMode: RuntimeMode;
+  readonly interactionMode: ProviderInteractionMode;
   readonly isWorking: boolean;
   /** Also true while the server prepares, starts, or queues a run this client did not send. */
   readonly runIsLive: boolean;
@@ -180,6 +182,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     activeProjectCwd,
     serverConfig,
     runtimeMode,
+    interactionMode,
     isWorking,
     runIsLive,
     pendingBackgroundTasks,
@@ -560,10 +563,16 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
     messages,
   );
 
-  const sendStandaloneCommand = async (text: string, failureMessage: string) => {
-    if (!activeThread || !clientSettingsHydrated || sendInFlightRef.current) return;
+  /** Resolves whether the turn started. A plan is carried out in build mode and named as done. */
+  const sendStandaloneCommand = async (
+    text: string,
+    failureMessage: string,
+    plan?: { readonly threadId: ThreadId; readonly planId: PlanId },
+  ): Promise<boolean> => {
+    if (!activeThread || !clientSettingsHydrated || sendInFlightRef.current) return false;
     const context = composerRef.current?.getSendContext();
-    if (!context?.providerAvailable) return;
+    if (!context?.providerAvailable) return false;
+    const sentMode = plan === undefined ? interactionMode : DEFAULT_INTERACTION_MODE;
 
     const threadId = activeThread.id;
     const messageId = newMessageId();
@@ -590,7 +599,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       createdAt,
       ...(localCheckoutBranchMismatch ? { branch: localCheckoutBranchMismatch.currentBranch } : {}),
       runtimeMode,
-      interactionMode: DEFAULT_INTERACTION_MODE,
+      interactionMode: sentMode,
     });
     const result =
       settingsResult._tag === "Failure"
@@ -602,7 +611,8 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
               message: { messageId, role: "user", text, attachments: [] },
               modelSelection: context.selectedModelSelection,
               runtimeMode,
-              interactionMode: DEFAULT_INTERACTION_MODE,
+              interactionMode: sentMode,
+              ...(plan === undefined ? {} : { sourceProposedPlan: plan }),
               createdAt,
             },
           });
@@ -620,8 +630,11 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
       clearUsageLimitsFor(routeThreadKey);
     }
     sendInFlightRef.current = false;
+    return result._tag === "Success";
   };
-  const sendStandaloneCommandStable = useStableCallback(sendStandaloneCommand);
+  const sendGoalCommandStable = useStableCallback(async (text: string, failureMessage: string) => {
+    await sendStandaloneCommand(text, failureMessage);
+  });
   const activeGoal = activeThreadShell?.goal ?? null;
   const goalNow =
     activeThread && activeGoal !== null
@@ -631,7 +644,7 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
             goal: activeGoal,
             driver: threadDriver,
             isWorking,
-            onSendCommand: sendStandaloneCommandStable,
+            onSendCommand: sendGoalCommandStable,
           },
           messages,
         )

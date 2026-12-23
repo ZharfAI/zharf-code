@@ -10,7 +10,15 @@ import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 import { isZharfRefusalCode } from "@t3tools/shared/zharfPlan";
+import { PLAN_IMPLEMENTATION_PROMPT_PREFIX } from "../proposedPlan";
 import { isZharfAgent } from "../zharf/zharfAgents";
+import { planReadyBannerItem } from "../zharf/ZharfPlanSwitch";
+import {
+  findReadyPlan,
+  planModeProviders,
+  type ProposedPlan,
+  resolvePlanMode,
+} from "../zharf/zharfPlanMode";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
@@ -205,7 +213,7 @@ import {
 } from "../session-logic";
 import { type LegendListRef } from "@legendapp/list/react";
 import { useWorkspaceRevision } from "../hooks/useWorkspaceRevision";
-import { DEFAULT_INTERACTION_MODE, type ChatMessage } from "../types";
+import { type ChatMessage } from "../types";
 import { buildThreadRouteParams } from "../threadRoutes";
 import { isCommandPaletteOpen } from "../commandPaletteBus";
 import { useTheme } from "../hooks/useTheme";
@@ -1657,6 +1665,13 @@ export default function ChatView(props: ChatViewProps) {
   const selectedProvider = selectedProviderEntry?.driverKind ?? requestedDriverKind;
   const activeProviderInstanceId = selectedProviderEntry?.instanceId ?? null;
   const activeProviderStatus = selectedProviderEntry?.snapshot ?? null;
+  const { mode: interactionMode } = resolvePlanMode({
+    threadMode: activeThread?.interactionMode,
+    started: isServerThread,
+    providers: planModeProviders(multipleModelSelections, activeProviderStatus, (instanceId) =>
+      providerStatuses.find((provider) => provider.instanceId === instanceId),
+    ),
+  });
   const activeUsageModel =
     [
       composerModelSelectionApplies ? composerSelectedModelSelection : null,
@@ -2270,7 +2285,7 @@ export default function ChatView(props: ChatViewProps) {
         threadId: activeThreadId,
         message: { messageId: newMessageId(), role: "user", text, attachments: [] },
         runtimeMode,
-        interactionMode: DEFAULT_INTERACTION_MODE,
+        interactionMode,
         dispatchMode: "queue",
       },
     });
@@ -2911,6 +2926,7 @@ export default function ChatView(props: ChatViewProps) {
     activeProjectCwd,
     serverConfig,
     runtimeMode,
+    interactionMode,
     isWorking,
     // A waiting run is checkpoint drain; Stop there reaches its background work.
     runIsLive: (isWorking && activeRuntime?.status !== "waiting") || phase === "connecting",
@@ -3085,7 +3101,45 @@ export default function ChatView(props: ChatViewProps) {
     messages,
   );
   const threadHandoffBannerItem = useThreadHandoffBannerItem(activeThreadShell);
+  const readyPlan = findReadyPlan({
+    plans: serverProjection?.plans,
+    mode: interactionMode,
+    latestRunId: activeLatestRun?.runId ?? null,
+    settled: latestRunSettled,
+    awaitingAnswer: pendingApprovals.length > 0 || pendingUserInputs.length > 0,
+  });
+  const carryOutPlan = async (plan: ProposedPlan) => {
+    const started = await sendStandaloneCommand(
+      `${PLAN_IMPLEMENTATION_PROMPT_PREFIX}${plan.markdown.trim()}`,
+      gt`Could not start the plan.`,
+      { threadId: plan.threadId, planId: plan.id },
+    );
+    // The mode changed before the turn failed to start: back to the plan, which still waits.
+    if (!started) {
+      void setThreadInteractionMode({
+        environmentId,
+        input: {
+          threadId: plan.threadId,
+          interactionMode: "plan",
+          createdAt: new Date().toISOString(),
+        },
+      });
+    }
+  };
   const composerBannerItems = (() => {
+    const readyPlanItems =
+      readyPlan === null
+        ? []
+        : [
+            planReadyBannerItem(
+              {
+                planId: readyPlan.id,
+                disabled: !canOperateThread || isSendBusy || activeEnvironmentUnavailable,
+                onCarryOut: () => void carryOutPlan(readyPlan),
+              },
+              messages,
+            ),
+          ];
     const handoffItems = threadHandoffBannerItem === null ? [] : [threadHandoffBannerItem];
     const fallbackSelection = draftFallback?.selection;
     const defaultSelection =
@@ -3167,6 +3221,7 @@ export default function ChatView(props: ChatViewProps) {
         ...heldSendItems,
         ...systemComposerBannerItems,
         ...handoffItems,
+        ...readyPlanItems,
       ];
     }
     return [
@@ -3180,6 +3235,7 @@ export default function ChatView(props: ChatViewProps) {
       ...heldSendItems,
       ...systemComposerBannerItems,
       ...handoffItems,
+      ...readyPlanItems,
       branchMismatchBannerItem(
         {
           mismatchKey: activeBranchMismatchKey,
@@ -3486,6 +3542,7 @@ export default function ChatView(props: ChatViewProps) {
     threadDetailLoading,
     activeEnvironmentUnavailable,
     runtimeMode,
+    interactionMode,
     localCheckoutBranchMismatch,
     composerRef,
     persistThreadSettingsForNextTurn,
@@ -3513,6 +3570,7 @@ export default function ChatView(props: ChatViewProps) {
     knownIsGitRepo,
     phase,
     runtimeMode,
+    interactionMode,
     sendEnvMode,
     worktreeRepositories,
     startFromOrigin,
