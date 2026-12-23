@@ -164,6 +164,15 @@ describe("ZharfReports", () => {
     expect(ZharfReports.failureCause("Check disk space and directory access.")).toBe("disk_space");
     expect(ZharfReports.failureCause("Could not reach platform.zharf.ai.")).toBe("network");
     expect(ZharfReports.failureCause("/Users/sara/x broke")).toBe("other");
+    expect(ZharfReports.failureCause("The Codex installer failed (exit code 3).")).toBe("exit_3");
+    expect(ZharfReports.failureCause("The Codex installer failed (exit code -1073741515).")).toBe(
+      "exit_minus_1073741515",
+    );
+    expect(
+      ZharfReports.failureCause(
+        "The Codex installer finished, but Zharf Code cannot find the CLI.",
+      ),
+    ).toBe("cli_missing");
     expect(ZharfReports.plainCode("modelNotFound", "provider_error")).toBe("model_not_found");
     expect(ZharfReports.plainCode("Something: bad", "usage_limit")).toBe("usage_limit");
   });

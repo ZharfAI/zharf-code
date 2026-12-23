@@ -1,0 +1,35 @@
+name: Zharf install routes
+
+# Runs the second way to install Claude Code and Codex (zharf/README.md, "Installing the agents") on
+# a real Windows, Mac and Linux: no test on one computer can show that all three work.
+
+on:
+  pull_request:
+    paths:
+      - "apps/server/src/zharf/ZharfInstallScripts.ts"
+      - "zharf/install-check.ts"
+      - ".github/workflows/zharf-install-routes.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install on ${{ matrix.os }}
+    if: github.repository == 'ZharfAI/zharf-code'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-26, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            apps/server/src/zharf
+            zharf
+      - name: Install both agents and ask their versions
+        run: node zharf/install-check.ts

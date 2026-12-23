@@ -51,12 +51,19 @@ const CAUSES: ReadonlyArray<readonly [RegExp, string]> = [
   [/disk space|ENOSPC|no space/iu, "disk_space"],
   [/checksum|digest|integrity|sha-?256/iu, "checksum"],
   [/permission|EACCES|EPERM|access is denied/iu, "permission"],
-  [/timed? ?out/iu, "timeout"],
+  [/timed? ?out|took too long/iu, "timeout"],
+  [/cannot find the CLI/iu, "cli_missing"],
   [/does not publish|not supported|unsupported/iu, "unsupported"],
   [/reach|network|connect|download|ENOTFOUND|resolve host/iu, "network"],
 ];
-export const failureCause = (message: string | null | undefined): string =>
-  CAUSES.find(([pattern]) => pattern.test(message ?? ""))?.[1] ?? "other";
+export const failureCause = (message: string | null | undefined): string => {
+  const text = message ?? "";
+  const cause = CAUSES.find(([pattern]) => pattern.test(text))?.[1];
+  if (cause !== undefined) return cause;
+  // An installer that says no more than its exit code: the code is the only lead there is.
+  const exitCode = /\bexit code (-?\d{1,10})\b/u.exec(text)?.[1];
+  return exitCode === undefined ? "other" : `exit_${exitCode.replace("-", "minus_")}`;
+};
 
 /** A failure's own code when it is a plain word, else its class. */
 export const plainCode = (...candidates: ReadonlyArray<string | null | undefined>): string => {

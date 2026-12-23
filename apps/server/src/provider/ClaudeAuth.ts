@@ -30,7 +30,8 @@ const CLAUDE_AUTH_METHODS: ReadonlyArray<ProviderAuthMethod> = [
   {
     id: "claudeai",
     name: "Claude subscription",
-    description: "Use a Claude Pro, Max, Team, or Enterprise plan.",
+    description:
+      "Use your own Claude Pro, Max, Team, or Enterprise plan. A Zharf account does not need this.",
     type: "agent",
   },
   {
@@ -293,7 +294,10 @@ export const makeClaudeAuth = Effect.fn("ClaudeAuth.make")(function* (options: {
     // The CLI may have changed the sign-in even when a check below fails.
     yield* reportChange;
     if (exitCode !== 0) {
-      return yield* failure("start", "Claude Code could not finish sign-in. Start sign-in again.");
+      return yield* failure(
+        "start",
+        "Claude Code could not finish sign-in. This signs in to your own Claude plan: with a Zharf account, use Claude Code (Zharf) instead. Otherwise, start sign-in again.",
+      );
     }
     if (!(yield* isSignedIn)) {
       return yield* failure(
