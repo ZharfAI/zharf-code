@@ -31,6 +31,8 @@ import {
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+import { useZharfPlanSwitch, ZharfPlanSwitch } from "~/zharf/ZharfPlanSwitch";
+import { planModeProviders } from "~/zharf/zharfPlanMode";
 
 /**
  * The composer footer controls: the model picker (which also holds effort, speed and
@@ -167,7 +169,22 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
   });
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
-  const restingBlockDefs = showModeBlock
+  const planSwitch = useZharfPlanSwitch({
+    environmentId,
+    threadId: routeThreadRef.threadId,
+    draftId,
+    providers: planModeProviders(
+      multipleModelSelections,
+      providerInstanceEntries.find((entry) => entry.instanceId === selectedInstanceId)?.snapshot,
+      (instanceId) =>
+        providerInstanceEntries.find((entry) => entry.instanceId === instanceId)?.snapshot,
+    ),
+  });
+  const planBlockDefs =
+    planSwitch === null
+      ? []
+      : [{ id: "plan", content: <ZharfPlanSwitch size={controlSize} {...planSwitch} /> }];
+  const modeBlockDefs = showModeBlock
     ? [
         {
           id: "mode",
@@ -185,6 +202,8 @@ export function ComposerControlsBar(props: {
         },
       ]
     : [];
+  // The overflow menu holds only the permissions, so they come last and leave the row first.
+  const restingBlockDefs = [...planBlockDefs, ...modeBlockDefs];
   // Its own element, so typing (which rebuilds the controls around it) leaves it cached.
   const composerModelPicker = (
     <ComposerModelPicker

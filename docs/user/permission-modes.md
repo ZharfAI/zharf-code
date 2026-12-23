@@ -13,6 +13,12 @@ Configure the default for new threads in **Settings → Threads → New threads 
 
 Permission modes never stop an agent from asking clarifying questions. Subagent approval requests appear in the parent conversation with the subagent's name so you can approve without switching threads.
 
+## Plan mode
+
+Turn on **Plan** beside the model picker to have the agent write a plan first and change nothing. When the plan is ready, choose **Carry out the plan**, or write what to change and get a new one. Click **Plan** again to go back to normal work.
+
+The thread keeps the mode, so remote control shows and changes the same one. The button appears for agents that support it: Claude Code, Codex, Cursor, and OpenCode 2.
+
 ## Git push hooks below Full access
 
 When an agent below **Full access** opens a PR using Zharf Code's built-in pull request tool and the push would execute local Git hooks (`pre-push`, `reference-transaction`, or `hook.<name>.command`), Zharf Code prompts you every time—naming the branch and hook files/commands—before pushing.

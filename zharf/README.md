@@ -162,6 +162,14 @@ platform's MCP server (`POST /mcp`) with the sign-in's key and save what comes b
 the switches, are in `docs/user/telemetry.md`; keep that page true when adding one. The platform keeps
 the same closed lists (`src/toolSupport.ts`), so a new event or agent is added there first.
 
+**Plan mode** (`apps/web/src/zharf/zharfPlanMode.ts`, `ZharfPlanSwitch.tsx`): upstream removed the
+switch from its apps on 2026-11-08 (#33131) and sends every message with `interactionMode: "default"`,
+which also undid plan mode set on the platform's remote page. The engine and the agents kept it. Here
+the thread's own mode is sent (`ChatView`, `useComposerSend`, `useComposerResume`,
+`useMultipleModelSend`, `useThreadLifecycle`), a button in `ComposerControlsBar` changes it, and a
+notice above the composer carries out a finished plan. After a sync, look for new
+`DEFAULT_INTERACTION_MODE` in the web app's send paths.
+
 ## Updates
 
 The desktop app checks platform.zharf.ai hourly, downloads what it finds, and on macOS and Windows
