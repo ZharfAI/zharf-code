@@ -121,23 +121,21 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("VendorCliInsta
   );
 
   const putsClaude = `mkdir -p "$HOME/.local/bin"\ncat > "$HOME/.local/bin/claude" <<'EOF'\n${claudeCli}EOF\nchmod +x "$HOME/.local/bin/claude"\n`;
-  for (const [name, first] of [
+  it.live.each([
     ["fails", "exit 1\n"],
     // `curl … | sh` ends well when curl got nothing.
     ["leaves no CLI", "exit 0\n"],
-  ] as const) {
-    it.live(`takes the second route when the vendor script ${name}`, () =>
-      Effect.gen(function* () {
-        const { home, service, env, finished } = yield* makeHarness(first, putsClaude);
-        const started = yield* service.start({ driver: "claudeAgent", env });
-        assert.deepInclude(yield* finished("claudeAgent", started.operationId), {
-          phase: "succeeded",
-          executablePath: `${home}/.local/bin/claude`,
-          message: null,
-        });
-      }).pipe(Effect.scoped, Effect.provide(testLayer)),
-    );
-  }
+  ] as const)("takes the second route when the vendor script %s", ([, first]) =>
+    Effect.gen(function* () {
+      const { home, service, env, finished } = yield* makeHarness(first, putsClaude);
+      const started = yield* service.start({ driver: "claudeAgent", env });
+      assert.deepInclude(yield* finished("claudeAgent", started.operationId), {
+        phase: "succeeded",
+        executablePath: `${home}/.local/bin/claude`,
+        message: null,
+      });
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+  );
 
   it.live("leaves the second route alone when the vendor script worked", () =>
     Effect.gen(function* () {

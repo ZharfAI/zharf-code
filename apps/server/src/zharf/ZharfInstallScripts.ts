@@ -1,14 +1,6 @@
 /**
- * The second way to install an agent's CLI, for a computer the vendor's own script does not work on.
- * claude.ai and chatgpt.com refuse or drop many connections from Iran, so the vendor script ends in
- * seconds and the agent could never be set up (zharf/README.md, "Installing the agents").
- *
- * - Codex: OpenAI's installer from the platform's mirror of Codex releases (Apache-2.0).
- * - Claude Code may not be redistributed, so it comes from Anthropic's own package on npm: the same
- *   program, checked against the SHA-512 npm publishes for it. It needs neither Node nor npm.
- *
- * Both leave the CLI where the vendor's script would (packages/shared/src/vendorCliInstall.ts), so
- * nothing else has to know which way it came.
+ * The second way to install an agent's CLI, where the vendor's own script does not work. Both leave
+ * the CLI where that script would. Why these sources: zharf/README.md, "Installing the agents".
  */
 import type { VendorCliInstallDriver } from "@t3tools/shared/vendorCliInstall";
 
