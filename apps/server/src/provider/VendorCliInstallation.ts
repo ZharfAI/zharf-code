@@ -26,6 +26,12 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
+import {
+  installExitDetail,
+  type ScriptCommand,
+  secondInstallScript,
+  shellCommand,
+} from "../zharf/ZharfInstallScripts.ts";
 
 export class VendorCliInstallationError extends Schema.TaggedError<VendorCliInstallationError>()(
   "VendorCliInstallationError",
@@ -108,28 +114,27 @@ export interface VendorCliInstallationOptions {
   readonly scriptCommand?: (
     driver: VendorCliInstallDriver,
     platform: NodeJS.Platform,
-  ) => { readonly command: string; readonly args: ReadonlyArray<string> };
+  ) => ScriptCommand;
+  /** Runs after a vendor script that left no usable CLI. Tests replace it too; by default a test has none. */
+  readonly secondScriptCommand?: (
+    driver: VendorCliInstallDriver,
+    platform: NodeJS.Platform,
+  ) => ScriptCommand | undefined;
 }
 
-function defaultScriptCommand(driver: VendorCliInstallDriver, platform: NodeJS.Platform) {
-  if (platform === "win32") {
-    return {
-      command: "powershell.exe",
-      args: [
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        vendorCliInstallCommand(driver, "windows"),
-      ],
-    };
-  }
-  return {
-    command: "/bin/sh",
-    args: ["-c", vendorCliInstallCommand(driver, platform === "darwin" ? "darwin" : "linux")],
-  };
-}
+const defaultScriptCommand = (driver: VendorCliInstallDriver, platform: NodeJS.Platform) =>
+  shellCommand(
+    platform,
+    vendorCliInstallCommand(
+      driver,
+      platform === "win32" ? "windows" : platform === "darwin" ? "darwin" : "linux",
+    ),
+  );
+
+const defaultSecondScriptCommand = (driver: VendorCliInstallDriver, platform: NodeJS.Platform) => {
+  const script = secondInstallScript(driver, platform);
+  return script === undefined ? undefined : shellCommand(platform, script);
+};
 
 export const make = Effect.fn("VendorCliInstallation.make")(function* (
   options: VendorCliInstallationOptions = {},
@@ -142,6 +147,9 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
   const home = yield* HostProcess.HomeDirectory;
   const serviceScope = yield* Effect.scope;
   const scriptCommand = options.scriptCommand ?? defaultScriptCommand;
+  const secondScriptCommand =
+    options.secondScriptCommand ??
+    (options.scriptCommand === undefined ? defaultSecondScriptCommand : () => undefined);
   const gate = yield* Semaphore.make(1);
 
   const idle = (driver: VendorCliInstallDriver): ProviderInstallState => ({
@@ -231,14 +239,14 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
   });
 
   /**
-   * Runs the vendor script to the end and returns its exit code. The script's output is read and
+   * Runs an install script to the end and returns its exit code. The script's output is read and
    * dropped: install status reaches every subscriber, so it never carries script text.
    */
   const runScript = Effect.fn("VendorCliInstallation.runScript")(function* (
     driver: VendorCliInstallDriver,
     env: NodeJS.ProcessEnv,
+    script: ScriptCommand,
   ) {
-    const script = scriptCommand(driver, platform);
     return yield* Effect.gen(function* () {
       const child = yield* spawner.spawn(
         ChildProcess.make(script.command, script.args, {
@@ -387,28 +395,36 @@ export const make = Effect.fn("VendorCliInstallation.make")(function* (
         const run = Effect.gen(function* () {
           const existing = yield* verify.pipe(Effect.option);
           if (Option.isSome(existing)) return yield* succeed(existing.value);
-          yield* update({ phase: "downloading", message: `Running the ${name} installer.` });
-          const script = yield* runScript(driver, input.env).pipe(Effect.result);
-          const scriptFailure =
-            script._tag === "Failure"
-              ? script.failure
-              : script.success !== 0
-                ? failure(
-                    driver,
-                    "install",
-                    `The ${name} installer failed (exit code ${script.success}).`,
-                  )
-                : undefined;
-          if (scriptFailure === undefined) {
+          const attempt = Effect.fnUntraced(function* (command: ScriptCommand) {
+            yield* update({ phase: "downloading", message: `Running the ${name} installer.` });
+            const exitCode = yield* runScript(driver, input.env, command);
+            if (exitCode !== 0) {
+              return yield* failure(
+                driver,
+                "install",
+                installExitDetail(name, exitCode) ??
+                  `The ${name} installer failed (exit code ${exitCode}).`,
+              );
+            }
             // Lookups remember a missing command for a while; the CLI exists now.
             (yield* CommandResolutionCache).clear();
             yield* update({ phase: "verifying", message: `Checking the new ${name} CLI.` });
-            const installed = yield* verify.pipe(Effect.result);
-            if (installed._tag === "Success") return yield* succeed(installed.success);
-            if (!input.fallback) return yield* installed.failure;
-          } else if (!input.fallback) {
-            return yield* scriptFailure;
+            return yield* verify;
+          });
+          let result = yield* attempt(scriptCommand(driver, platform)).pipe(Effect.result);
+          const second = secondScriptCommand(driver, platform);
+          if (result._tag === "Failure" && second !== undefined) {
+            yield* Effect.logInfo(
+              "Vendor CLI installer did not produce a usable CLI; trying the second route.",
+              {
+                driver,
+                reason: result.failure.detail,
+              },
+            );
+            result = yield* attempt(second).pipe(Effect.result);
           }
+          if (result._tag === "Success") return yield* succeed(result.success);
+          if (!input.fallback) return yield* result.failure;
           yield* Effect.logInfo(
             "Vendor CLI installer did not produce a usable CLI; using fallback.",
             {

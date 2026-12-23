@@ -86,6 +86,13 @@ keeps provider instances of upstream's own drivers pointed at platform.zharf.ai.
   gets the platform's two newest GPT generations, which an older Codex does not list (on
   2026-12-22 our mirror still gave out Codex 0.172, which had no GPT-6.3 Astra).
 
+**Installing the agents** (`apps/server/src/zharf/ZharfInstallScripts.ts`, run by
+`provider/VendorCliInstallation.ts`): the vendor's own script goes first. claude.ai and chatgpt.com
+turn down many connections from Iran, so when it leaves no usable CLI a second route runs: Codex from
+the platform's mirror, and Claude Code from Anthropic's own npm package, checked against npm's SHA-512
+(it may not be redistributed). Neither needs Node. `.github/workflows/zharf-install-routes.yml` runs
+both routes on a real Windows, Mac and Linux whenever they change.
+
 **Sign in with Zharf** (`apps/server/src/zharf/`, hooked in from `builtInDrivers.ts`,
 `ProviderInstanceRegistryHydration.ts` and the welcome page):
 

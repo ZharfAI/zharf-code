@@ -26,13 +26,19 @@ const isTerminal = (state: ProviderInstallState) =>
 const claudeCli = `#!/bin/sh\nprintf '%s\\n' '2.1.400 (Claude Code)'\n`;
 
 /** A temp HOME and a fake vendor script; the service runs `sh <script>` in place of the vendor's. */
-const makeHarness = Effect.fn("VendorCliInstallation.test.makeHarness")(function* (script: string) {
+const makeHarness = Effect.fn("VendorCliInstallation.test.makeHarness")(function* (
+  script: string,
+  second?: string,
+) {
   const fs = yield* FileSystem.FileSystem;
   const home = yield* fs.makeTempDirectoryScoped({ prefix: "t3-vendor-install-" });
   const scriptPath = `${home}/install.sh`;
   yield* fs.writeFileString(scriptPath, script.replaceAll("$T3_TEST_HOME", home));
   const service = yield* VendorCliInstallation.make({
     scriptCommand: () => ({ command: "/bin/sh", args: [scriptPath] }),
+    ...(second === undefined
+      ? {}
+      : { secondScriptCommand: () => ({ command: "/bin/sh", args: ["-c", second] }) }),
   }).pipe(Effect.provideService(HostProcess.HomeDirectory, home));
   // Only the tools the fixtures use, so a real CLI on this machine never answers the verify.
   const tools = `${home}/tools`;
@@ -111,6 +117,47 @@ describe.skipIf(HostProcess.Platform.defaultValue() === "win32")("VendorCliInsta
       assert.strictEqual(done.phase, "failed");
       // Every subscriber sees this message, so it names the CLI and the exit code only.
       assert.strictEqual(done.message, "The Codex installer failed (exit code 3).");
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+  );
+
+  const putsClaude = `mkdir -p "$HOME/.local/bin"\ncat > "$HOME/.local/bin/claude" <<'EOF'\n${claudeCli}EOF\nchmod +x "$HOME/.local/bin/claude"\n`;
+  for (const [name, first] of [
+    ["fails", "exit 1\n"],
+    // `curl … | sh` ends well when curl got nothing.
+    ["leaves no CLI", "exit 0\n"],
+  ] as const) {
+    it.live(`takes the second route when the vendor script ${name}`, () =>
+      Effect.gen(function* () {
+        const { home, service, env, finished } = yield* makeHarness(first, putsClaude);
+        const started = yield* service.start({ driver: "claudeAgent", env });
+        assert.deepInclude(yield* finished("claudeAgent", started.operationId), {
+          phase: "succeeded",
+          executablePath: `${home}/.local/bin/claude`,
+          message: null,
+        });
+      }).pipe(Effect.scoped, Effect.provide(testLayer)),
+    );
+  }
+
+  it.live("leaves the second route alone when the vendor script worked", () =>
+    Effect.gen(function* () {
+      const { fs, home, service, env, finished } = yield* makeHarness(
+        putsClaude,
+        `touch "$HOME/second-ran"\n`,
+      );
+      const started = yield* service.start({ driver: "claudeAgent", env });
+      assert.strictEqual((yield* finished("claudeAgent", started.operationId)).phase, "succeeded");
+      assert.isFalse(yield* fs.exists(`${home}/second-ran`));
+    }).pipe(Effect.scoped, Effect.provide(testLayer)),
+  );
+
+  it.live("says why the second route failed, when it knows", () =>
+    Effect.gen(function* () {
+      const { service, env, finished } = yield* makeHarness("exit 1\n", "exit 201\n");
+      const started = yield* service.start({ driver: "claudeAgent", env });
+      const done = yield* finished("claudeAgent", started.operationId);
+      assert.strictEqual(done.phase, "failed");
+      assert.match(done.message ?? "", /^Could not reach the Claude Code download servers\./u);
     }).pipe(Effect.scoped, Effect.provide(testLayer)),
   );
 
