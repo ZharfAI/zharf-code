@@ -4,8 +4,7 @@ name: Zharf checks
 # needs T3's Blacksmith runners and task cache. This runs the same commands on GitHub's standard
 # runners, which cost nothing for a public repository, in more and smaller parts.
 #
-# Left out on purpose: the phone apps' native checks, the relay and T3's CI task cache, which the fork
-# does not ship or use.
+# Left out on purpose: the phone apps, the relay and T3's CI task cache, which the fork does not ship or use.
 # The release workflow runs no tests, so a pull request is where a broken merge has to show.
 
 on:
@@ -87,10 +86,21 @@ jobs:
           save-pnpm-store: "false"
       - name: Ensure Electron runtime is installed
         run: vp run --filter @t3tools/desktop ensure:electron
+      # One run per package: `vp run` over all of them stops at the first that fails and hides the rest.
       - name: Test
-        run: >-
-          vp run --parallel --concurrency-limit 3
-          --filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' --filter '!@t3tools/task-cache' test
+        run: |
+          export LOGS="$RUNNER_TEMP/packages" && mkdir -p "$LOGS"
+          one() {
+            local log="$LOGS/${1//\//_}" status=0
+            vp run --filter "$1" test > "$log" 2>&1 || status=$?
+            echo "::group::$1 (exit $status)"; cat "$log"; echo "::endgroup::"
+            [[ "$status" == 0 ]] || echo "::error::$1 failed"
+            return "$status"
+          }
+          export -f one
+          for manifest in packages/*/package.json apps/desktop/package.json oxlint-plugin-t3code/package.json scripts/package.json; do
+            [[ -f "$manifest" ]] && jq -r 'select(.scripts.test != null) | .name' "$manifest"
+          done | xargs -P 3 -I{} bash -c 'one "$1"' _ {}
 
   test_web:
     name: Test web ${{ matrix.shard }}

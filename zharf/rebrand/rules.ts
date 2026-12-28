@@ -29,9 +29,11 @@ const SAMPLE_DATA = new RegExp(
     /^apps\/server\/src\/provider\/userInputAttachments\.test\.ts$/, // a tab, then 3, in RTF table text
     /^apps\/server\/src\/sourceControl\/SourceControlRepositoryService\.test\.ts$/, // clone folder
     /^apps\/web\/src\/components\/CommandPalette\.logic\.test\.ts$/, // "t3" finds project t3code
+    /^apps\/web\/src\/markdown-clipboard\.browser\.test\.ts$/, // what normalization does to a bare host; ours has a path
     /^packages\/client-runtime\/src\/operations\/projects\.test\.ts$/, // clone folder from a URL
     /^packages\/client-runtime\/src\/state\/filesystem\.test\.ts$/, // "t3" completes t3code
     /^packages\/shared\/src\/observability\.test\.ts$/, // x-tenant=t3
+    /^packages\/shared\/src\/readAloud\.test\.ts$/, // how addresses are read out; a host and one short segment
     /^packages\/shared\/src\/paletteSearch\.test\.ts$/, // queries against T3 titles and projects
     /^packages\/source-control-bitbucket\/src\/server\/BitbucketApi\.test\.ts$/, // a fork's name
     /^packages\/source-control-github\/src\/server\/GitHubAppSignIn\.test\.ts$/, // account login
@@ -160,8 +162,7 @@ export const RULES: readonly Rule[] = [
     id: "site",
     find: /(https?:\/\/)?(?<![\w.-])t3\.codes\b/g,
     replace: `$1${SITE_HOST_PATH}`,
-    // Sample addresses for what URL normalization does to a bare host; ours has a path, so it cannot stand in.
-    not: /^apps\/web\/src\/markdown-clipboard\.browser\.test\.ts$/,
+    not: SAMPLE_DATA,
   },
   // Heading anchors: the guides' headings are renamed, so links to them follow ("#the-t3-command"
   // is now "#the-zharf-code-command"). Markdown links, and the troubleshooting sections the app
@@ -536,7 +537,12 @@ export const RULES: readonly Rule[] = [
 
   // ── Names people read ────────────────────────────────────────────────────────────────────
   // \s+ keeps a name that JSX or Markdown wrapped across lines ("…through T3\n  Connect.")
-  { id: "name", find: /(?:\b|(?<=\\u0000))T3(\s+)Code\b/g, replace: "Zharf$1Code", not: SAMPLE_DATA },
+  {
+    id: "name",
+    find: /(?:\b|(?<=\\u0000))T3(\s+)Code\b/g,
+    replace: "Zharf$1Code",
+    not: SAMPLE_DATA,
+  },
   { id: "name-plus", find: /\bT3\+Code\b/g, replace: "Zharf+Code" }, // a form-encoded body
   { id: "name-hyphen", find: /\bT3-Code\b/g, replace: "Zharf-Code" },
   { id: "connect", find: /\bT3(\s+)Connect\b/g, replace: "Zharf$1Connect", not: SAMPLE_DATA },
