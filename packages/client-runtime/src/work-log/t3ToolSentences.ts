@@ -1991,4 +1991,38 @@ const T3_TOOL_SENTENCES: ReadonlyMap<string, T3ToolSentence> = new Map<string, T
         )}`,
     },
   ],
+  [
+    "Write\nWriting\nWrote\nT3 feedback",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Writing Zharf Code feedback",
+            completed: "Wrote Zharf Code feedback",
+            failed: "Failed to write Zharf Code feedback",
+            declined: "Declined to write Zharf Code feedback",
+            stopped: "Stopped writing Zharf Code feedback",
+            other: "Writing Zharf Code feedback",
+          },
+        )}`,
+    },
+  ],
+  [
+    "Search\nSearching\nSearched\nT3 tools",
+    {
+      detail: ({ status }: { status: string }) =>
+        msg`${select(
+          { status },
+          {
+            inProgress: "Searching Zharf Code tools",
+            completed: "Searched Zharf Code tools",
+            failed: "Failed to search Zharf Code tools",
+            declined: "Declined to search Zharf Code tools",
+            stopped: "Stopped searching Zharf Code tools",
+            other: "Searching Zharf Code tools",
+          },
+        )}`,
+    },
+  ],
 ]);

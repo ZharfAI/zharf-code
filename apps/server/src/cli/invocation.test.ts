@@ -99,6 +99,38 @@ it.layer(NodeServices.layer)("root CLI commands", (it) => {
         }),
       ).toBe("sudo /opt/t3/zharf-code browser setup");
 
+      // The POSIX install script execs the versioned runtime instead of symlinking it.
+      const runtime = path.join(home, "data/runtime/versions/1.0.0/zharf-code");
+      const otherRuntime = path.join(home, "data/runtime/versions/0.9.0/zharf-code");
+      const runtimeAlias = path.join(home, ".zharf-code/runtime/versions/1.0.0/zharf-code");
+      const installBin = path.join(home, "install-bin");
+      yield* fs.makeDirectory(path.dirname(runtime), { recursive: true });
+      yield* fs.makeDirectory(path.dirname(otherRuntime), { recursive: true });
+      yield* fs.makeDirectory(installBin, { recursive: true });
+      yield* fs.writeFileString(runtime, "", { mode: 0o755 });
+      yield* fs.writeFileString(otherRuntime, "", { mode: 0o755 });
+      yield* fs.symlink(path.join(home, "data"), path.join(home, ".zharf-code"));
+      const installLauncher = path.join(installBin, "zharf-code");
+      const installed = { node: runtime, entry: runtime, executable: true, path: installBin };
+      yield* fs.writeFileString(installLauncher, posixLauncherScript(runtimeAlias), {
+        mode: 0o755,
+      });
+      expect(yield* rootCommand(installed)).toBe('sudo env "PATH=$PATH" zharf-code browser setup');
+      const launcherAlias = path.join(home, "launcher-alias");
+      yield* fs.makeDirectory(launcherAlias, { recursive: true });
+      yield* fs.symlink(installLauncher, path.join(launcherAlias, "zharf-code"));
+      expect(yield* rootCommand({ ...installed, path: launcherAlias })).toBe(
+        'sudo env "PATH=$PATH" zharf-code browser setup',
+      );
+      yield* fs.writeFileString(installLauncher, posixLauncherScript(otherRuntime), {
+        mode: 0o755,
+      });
+      expect(yield* rootCommand(installed)).toBe(`sudo ${runtime} browser setup`);
+      yield* fs.writeFileString(installLauncher, posixLauncherScript("./zharf-code"), {
+        mode: 0o755,
+      });
+      expect(yield* rootCommand(installed)).toBe(`sudo ${runtime} browser setup`);
+
       // A global npm launcher runs the downloaded executable; PATH's `zharf-code` is that launcher.
       const prefix = path.join(home, "npm");
       const npmLauncher = path.join(prefix, "lib/node_modules/zharf-code/bin/zharf-code.mjs");
@@ -243,6 +275,42 @@ it.layer(NodeServices.layer)("manual server installation ownership", (it) => {
         launcher,
         baseDir,
       });
+    }),
+  );
+
+  it.effect("follows an alias that links to the launcher symlink", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const root = yield* fs.realPath(yield* fs.makeTempDirectoryScoped());
+      const baseDir = path.join(root, ".zharf-code");
+      const executable = path.join(root, "data/zharf-code/runtime/versions/1.0.0/zharf-code");
+      const launcher = path.join(root, "real/bin/zharf-code");
+      yield* fs.makeDirectory(path.dirname(executable), { recursive: true });
+      yield* fs.makeDirectory(path.dirname(launcher), { recursive: true });
+      yield* fs.makeDirectory(path.join(root, "alias"));
+      yield* fs.makeDirectory(path.join(root, "loop"));
+      yield* fs.writeFileString(executable, "", { mode: 0o755 });
+      yield* fs.symlink(path.join(root, "data/zharf-code"), baseDir);
+      // `..` in a relative target counts from the link's real directory, not the one PATH named.
+      yield* fs.symlink("../../.zharf-code/runtime/versions/1.0.0/zharf-code", launcher);
+      yield* fs.symlink(path.dirname(launcher), path.join(root, "bin"));
+      yield* fs.symlink("../bin/zharf-code", path.join(root, "alias/zharf-code"));
+      yield* fs.symlink("b", path.join(root, "loop/a"));
+      yield* fs.symlink("a", path.join(root, "loop/b"));
+      const resolve = (invokedAs: string) =>
+        resolveServerInstallation.pipe(
+          Effect.provideService(HostProcess.ExecutablePath, executable),
+          Effect.provideService(HostProcess.IsExecutable, true),
+          Effect.provideService(HostProcess.InvokedAs, invokedAs),
+          Effect.provideService(HostProcess.WorkingDirectory, root),
+          Effect.provideService(HostProcess.Environment, { PATH: "alias" }),
+          Effect.provideService(HostProcess.HomeDirectory, root),
+          Effect.provideService(HostProcess.Platform, "linux"),
+        );
+
+      expect(yield* resolve("zharf-code")).toEqual({ kind: "t3-launcher", launcher, baseDir });
+      expect(yield* resolve(path.join(root, "loop/a"))).toBeNull();
     }),
   );
 });

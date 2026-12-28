@@ -1,12 +1,17 @@
-import type { ServerProviderUsageWallet, ServerProviderUsageWindow } from "@t3tools/contracts";
+import type {
+  ServerProviderUsageWallet,
+  ServerProviderUsageWindow,
+} from "@t3tools/contracts/providerUsageLimits";
 import {
   ZHARF_PLAN_WINDOW_ID,
   ZHARF_TRIAL_DAY_WINDOW_ID,
+  isZharfRefusalCode,
   type ZharfRefusalCode,
 } from "@t3tools/shared/zharfPlan";
-import { msg, type Msg } from "gt-react";
+import { providerErrorPresentation } from "@t3tools/client-runtime/work-log/presentation";
+import { msg, mSource, type Msg } from "gt-react";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 
 /**
  * What a Zharf plan's usage and refusals say (apps/server/src/zharf/ZharfPlan.ts sends them).
@@ -14,14 +19,15 @@ import { m, type MessageResolver } from "../i18n/messages";
  */
 
 /** The two ways to pay (apps/server/src/zharf/ZharfSignIn.ts), named by their method ids. */
+export const ZHARF_API_KEY_METHOD = "zharf-api-key";
 const AUTH_METHODS: Readonly<Record<string, string | Msg>> = {
   zharf: msg`Zharf account`,
-  "zharf-api-key": msg({ context: "sign in to Zharf with a key made by hand" })`API key`,
+  [ZHARF_API_KEY_METHOD]: msg({ context: "sign in to Zharf with a key made by hand" })`API key`,
 };
 
 export function zharfAuthMethodName(
   methodId: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | undefined {
   const name = AUTH_METHODS[methodId];
   return name === undefined ? undefined : resolve(name);
@@ -30,7 +36,7 @@ export function zharfAuthMethodName(
 /** The field the API-key sign-in asks for. */
 export function zharfAuthFieldLabel(
   fieldName: string,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | undefined {
   return fieldName === "apiKey" ? resolve(msg`Zharf API key`) : undefined;
 }
@@ -38,7 +44,7 @@ export function zharfAuthFieldLabel(
 /** A Zharf window's name in the reader's language; undefined for any other window. */
 export function zharfWindowLabel(
   window: Pick<ServerProviderUsageWindow, "id" | "label">,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string | undefined {
   if (window.id === ZHARF_PLAN_WINDOW_ID) {
     return resolve(msg`${{ plan: window.label }} plan`);
@@ -58,7 +64,7 @@ export function zharfWalletAmount(wallet: Pick<ServerProviderUsageWallet, "avail
 /** Who pays for the agents' work: the plan and then maybe the wallet, or the wallet alone. */
 export function zharfPayer(
   wallet: ServerProviderUsageWallet,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (wallet.apiKey) return resolve(msg`API key, paid from your wallet.`);
   if (wallet.plan === undefined) return resolve(msg`Paid from your wallet.`);
@@ -78,8 +84,24 @@ const TITLES: Record<ZharfRefusalCode, string | Msg> = {
   zharf_wallet_empty: msg`Your wallet is too low`,
 };
 
-export function zharfRefusalTitle(code: ZharfRefusalCode, resolve: MessageResolver = m): string {
+export function zharfRefusalTitle(
+  code: ZharfRefusalCode,
+  resolve: MessageResolver = mSource,
+): string {
   return resolve(TITLES[code]);
+}
+
+/** An error row's text: a Zharf plan or wallet refusal is final, whatever the agent retried before it. */
+export function errorPresentation(
+  ...[item, resolve = mSource, locale]: Parameters<typeof providerErrorPresentation>
+): ReturnType<typeof providerErrorPresentation> {
+  if (!isZharfRefusalCode(item.failure.code)) {
+    return providerErrorPresentation(item, resolve, locale);
+  }
+  return {
+    label: zharfRefusalTitle(item.failure.code, resolve),
+    detail: zharfRefusalDescription(item.failure.code, null, undefined, resolve),
+  };
 }
 
 /**
@@ -90,7 +112,7 @@ export function zharfRefusalDescription(
   code: ZharfRefusalCode,
   opensAt: string | null,
   wallet: ServerProviderUsageWallet | undefined,
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): string {
   if (wallet?.paysAfterLimits && code !== "zharf_wallet_empty") {
     return resolve(msg`Continue from wallet is on. Resume the thread to go on.`);

@@ -1,4 +1,5 @@
-import { RunId, type OrchestrationV2PlanArtifact } from "@t3tools/contracts";
+import { RunId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2PlanArtifact } from "@t3tools/contracts/orchestrationV2";
 import { describe, expect, it } from "vite-plus/test";
 
 import { findReadyPlan, resolvePlanMode } from "./zharfPlanMode";

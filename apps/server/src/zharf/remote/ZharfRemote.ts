@@ -7,13 +7,13 @@ import {
   CommandId,
   MessageId,
   ProjectId,
-  ProviderInstanceId,
   RuntimeRequestId,
   ThreadId,
-  type OrchestrationV2ThreadShell,
-  type RuntimeMode,
-  type ServerSettings,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";

@@ -5,13 +5,10 @@
  * them again. So the sign-in flows live here, for the server's lifetime, and each agent built
  * again is handed the same flow: what the app shows of the sign-in survives the rebuild.
  */
-import {
-  type OrchestrationV2ProviderFailure,
-  ProviderSetupError,
-  type ProviderAuthResponse,
-  type ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import type { OrchestrationV2ProviderFailure } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderSetupError, type ProviderAuthResponse } from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type { ProviderAuthController } from "@t3tools/provider-core/server/auth";
 import type { ProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
@@ -36,7 +33,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as NodeOS from "node:os";
 import * as NodeUtil from "node:util";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 
 import * as ServerConfig from "../config.ts";
 import * as Settings from "../serverSettings.ts";
@@ -412,18 +409,18 @@ const withZharfAuth =
  * the balance just after, instead of the agent's raw error. Other failures pass unchanged.
  */
 const reviseRefusals = (
-  runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+  runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
   revise: (
     failure: OrchestrationV2ProviderFailure,
     model: string | undefined,
   ) => Effect.Effect<OrchestrationV2ProviderFailure>,
   afterTurn: Effect.Effect<void>,
-): ProviderAdapter.ProviderAdapterV2SessionRuntime => {
+): ProviderAdapter.ProviderAdapterSessionRuntime => {
   // The model each native thread last ran, so a refusal can be read against its plan tier.
   const models = new Map<string, string>();
   const reviseEvent = (
-    event: ProviderAdapter.ProviderAdapterV2Event,
-  ): Effect.Effect<ProviderAdapter.ProviderAdapterV2Event> => {
+    event: ProviderAdapter.ProviderAdapterEvent,
+  ): Effect.Effect<ProviderAdapter.ProviderAdapterEvent> => {
     if (event.type !== "turn.terminal") return Effect.succeed(event);
     if (event.status !== "failed") return Effect.as(afterTurn, event);
     return afterTurn.pipe(
@@ -433,21 +430,23 @@ const reviseRefusals = (
   };
   const revised = (
     events: Stream.Stream<
-      ProviderAdapter.ProviderAdapterV2Event,
-      ProviderAdapter.ProviderAdapterV2Error
+      ProviderAdapter.ProviderAdapterEvent,
+      ProviderAdapter.ProviderAdapterError
     >,
   ) => Stream.mapEffect(events, reviseEvent);
+  const { subscribeEvents } = runtime;
   return {
     ...runtime,
     events: revised(runtime.events),
-    ...(runtime.subscribeEvents
+    ...(subscribeEvents
       ? {
-          subscribeEvents: runtime.subscribeEvents.pipe(
-            Effect.map((subscription) => ({
-              ...subscription,
-              events: revised(subscription.events),
-            })),
-          ),
+          subscribeEvents: (accept) =>
+            subscribeEvents(accept).pipe(
+              Effect.map((subscription) => ({
+                ...subscription,
+                events: revised(subscription.events),
+              })),
+            ),
         }
       : {}),
     startTurn: (input) =>

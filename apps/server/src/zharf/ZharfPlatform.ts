@@ -2,12 +2,14 @@
  * platform.zharf.ai as Zharf Code uses it: the device sign-in that yields an API key, and the
  * model list the Zharf agents offer. The platform's own docs: docs/zharf-code.md in zharf-platform.
  */
-import type { ZharfTopUpOffer, ZharfTopUpPayment } from "@t3tools/contracts";
+import type { ZharfTopUpOffer, ZharfTopUpPayment } from "@t3tools/contracts/zharf";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
-import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 
 import packageJson from "../../package.json" with { type: "json" };
 

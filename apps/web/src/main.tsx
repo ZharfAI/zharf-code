@@ -1,3 +1,4 @@
+import "./i18n/initializeI18n";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
@@ -6,7 +7,7 @@ import "@fontsource-variable/vazirmatn";
 import "./zharf/rtl.css";
 import "./index.css";
 
-import { trackKeyboardLayout } from "./keyboardLayout";
+import { trackKeyboardLayout } from "@t3tools/shared/keyboardLayout";
 import { hasCloudPublicConfig, resolveCloudPublicConfig } from "./cloud/publicConfig";
 import { isElectron } from "./env";
 import { startAppServices } from "./appInit";

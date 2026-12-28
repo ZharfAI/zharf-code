@@ -1,4 +1,4 @@
-import type { ZharfTopUpOffer } from "@t3tools/contracts";
+import type { ZharfTopUpOffer } from "@t3tools/contracts/zharf";
 import { describe, expect, it } from "vite-plus/test";
 
 import { topUpChoice, wholeAmount } from "./zharfTopUpAmount";

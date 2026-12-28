@@ -5,15 +5,15 @@
  * and waiting requests current, streams a session's transcript to each watch, and runs actions.
  * Plain code over a few ports, so it is tested without a server; ZharfRemote.ts wires the ports.
  */
+import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
 import {
   isListedThreadLineage,
-  type OrchestrationProjectShell,
   type OrchestrationV2ShellStreamItem,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2ThreadStreamItem,
-  type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ServerProvider } from "@t3tools/contracts/server";
 
 import {
   agentsOf,

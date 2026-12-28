@@ -1,11 +1,9 @@
-import type {
-  ModelSelection,
-  OrchestrationV2PlanArtifact,
-  ProviderInstanceId,
-  ProviderInteractionMode,
-  RunId,
-  ServerProvider,
-} from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { OrchestrationV2PlanArtifact } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderInteractionMode } from "@t3tools/contracts/providerPolicy";
+import type { ServerProvider } from "@t3tools/contracts/server";
 
 /**
  * Plan mode in the app's own window. Upstream took its switch away and sends every

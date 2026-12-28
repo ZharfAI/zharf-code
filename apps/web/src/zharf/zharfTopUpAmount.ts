@@ -1,4 +1,4 @@
-import type { ZharfTopUpAmount, ZharfTopUpOffer } from "@t3tools/contracts";
+import type { ZharfTopUpAmount, ZharfTopUpOffer } from "@t3tools/contracts/zharf";
 
 /** A whole amount as people type one: Persian or Arabic digits, with or without separators. */
 export function wholeAmount(text: string): number | null {

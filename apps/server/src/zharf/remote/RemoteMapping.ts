@@ -3,13 +3,13 @@
  * apps read (zharf-platform docs/remote-control.md). Plain functions over the orchestration
  * contracts: nothing here reaches the network or the database.
  */
+import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
 import type {
-  OrchestrationProjectShell,
   OrchestrationV2RuntimeRequest,
   OrchestrationV2ThreadShell,
   OrchestrationV2TurnItem,
-  ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import * as DateTime from "effect/DateTime";
 
 export type RemoteObject = Record<string, unknown>;

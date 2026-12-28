@@ -1,14 +1,14 @@
+import type { OrchestrationV2ProviderFailure } from "@t3tools/contracts/orchestrationV2";
 import {
-  type OrchestrationV2ProviderFailure,
   ProviderDriverKind,
   ProviderInstanceId,
   type ProviderInstanceConfig,
-  type ServerProvider,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { ProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
-import type { ProviderAdapterV2Event } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapterEvent } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { ZHARF_WALLET_OFF_CREDIT_ID, ZHARF_WALLET_ON_CREDIT_ID } from "@t3tools/shared/zharfPlan";
 import { it as effectIt } from "@effect/vitest";
@@ -18,7 +18,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { describe, expect } from "vite-plus/test";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
@@ -513,7 +514,7 @@ describe("withZharfSignIn", () => {
     },
   } as unknown as ServerProvider;
   /** What the agent's session reports, turn by turn. */
-  let sessionEvents: Array<ProviderAdapterV2Event> = [];
+  let sessionEvents: Array<ProviderAdapterEvent> = [];
   const driver: ProviderDriver<unknown> = {
     driverKind: ProviderDriverKind.make("claudeAgent"),
     metadata: { displayName: "Claude" },
@@ -754,8 +755,8 @@ describe("withZharfSignIn", () => {
       ...(failure === null
         ? { status: "completed", failure: null }
         : { status: "failed", failureItemOrdinal: 1, failure }),
-    }) as unknown as ProviderAdapterV2Event;
-  const failureOf = (event: ProviderAdapterV2Event | undefined) =>
+    }) as unknown as ProviderAdapterEvent;
+  const failureOf = (event: ProviderAdapterEvent | undefined) =>
     event?.type === "turn.terminal" ? event.failure : undefined;
 
   effectIt.effect("says plainly why the platform refused a turn, once its balance is read", () =>
