@@ -259,6 +259,13 @@ export const RULES: readonly Rule[] = [
     find: /(?<=executableName: ["'])t3code(?=["'])/g,
     replace: BRAND.linuxExecutable,
   },
+  // The executable in the AppImage a test builds; the path-segment rule below would name it as the command.
+  {
+    id: "linux-executable-test",
+    find: /(?<=\bjoin\(image, )"t3code"/g,
+    replace: `"${BRAND.linuxExecutable}"`,
+    only: /^apps\/desktop\/src\/app\/DesktopCliShim\.test\.ts$/,
+  },
   // The .deb's link to the executable, beside its .desktop entry
   {
     id: "linux-executable-link",
