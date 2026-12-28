@@ -1687,7 +1687,7 @@ const layerEnvironmentToolkit = servedToolkitRegistration(
   EnvironmentHandlers.layer,
 ).pipe(Layer.provide(ThreadCommandExecutor.layer));
 
-export const layerZharfMediaToolkit = servedToolkitRegistration(
+export const layerZharfMediaToolkit = toolkitRegistration(
   ZharfMediaToolkit,
   ZharfMediaHandlers.layer,
 );

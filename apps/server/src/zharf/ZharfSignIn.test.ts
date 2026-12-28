@@ -1,10 +1,14 @@
 import type { OrchestrationV2ProviderFailure } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId, type ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
+import {
+  ProviderDriverKind,
+  ProviderInstanceId,
+  type ProviderInstanceConfig,
+} from "@t3tools/contracts/providerInstance";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import type { ProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
-import type { ProviderAdapterV2Event } from "@t3tools/provider-core/server/ProviderAdapter";
+import type { ProviderAdapterEvent } from "@t3tools/provider-core/server/ProviderAdapter";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import { ZHARF_WALLET_OFF_CREDIT_ID, ZHARF_WALLET_ON_CREDIT_ID } from "@t3tools/shared/zharfPlan";
 import { it as effectIt } from "@effect/vitest";
@@ -510,7 +514,7 @@ describe("withZharfSignIn", () => {
     },
   } as unknown as ServerProvider;
   /** What the agent's session reports, turn by turn. */
-  let sessionEvents: Array<ProviderAdapterV2Event> = [];
+  let sessionEvents: Array<ProviderAdapterEvent> = [];
   const driver: ProviderDriver<unknown> = {
     driverKind: ProviderDriverKind.make("claudeAgent"),
     metadata: { displayName: "Claude" },
@@ -751,8 +755,8 @@ describe("withZharfSignIn", () => {
       ...(failure === null
         ? { status: "completed", failure: null }
         : { status: "failed", failureItemOrdinal: 1, failure }),
-    }) as unknown as ProviderAdapterV2Event;
-  const failureOf = (event: ProviderAdapterV2Event | undefined) =>
+    }) as unknown as ProviderAdapterEvent;
+  const failureOf = (event: ProviderAdapterEvent | undefined) =>
     event?.type === "turn.terminal" ? event.failure : undefined;
 
   effectIt.effect("says plainly why the platform refused a turn, once its balance is read", () =>

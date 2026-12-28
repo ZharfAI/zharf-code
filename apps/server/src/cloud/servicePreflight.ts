@@ -43,12 +43,18 @@ const PREFLIGHT_TIMEOUT = Duration.minutes(3);
 const FIRST_LAUNCHER_WITH_LONG_TRIAL_DEADLINE = "0.0.46-nightly.20261014.3105";
 // The first nightly whose rollback both snapshots the WAL and restores under a lock.
 const FIRST_LAUNCHER_WITH_SAFE_ROLLBACK = "0.1.17-nightly.20261217.6373";
+// Zharf Code numbers its own releases, from 1.0.0. 1.5.0 is the first built on a T3 Code with that
+// rollback; 1.0.0 to 1.4.1 sort above upstream's number without having it.
+const FIRST_ZHARF_RELEASE = "1.0.0";
+const FIRST_ZHARF_LAUNCHER_WITH_SAFE_ROLLBACK = "1.5.0";
 // Previews share the nightlies' date and run number, but sort after every nightly.
 const rollsBackSafely = (version: string) =>
   isExactServiceVersion(version) &&
   compareExactServiceVersions(
     version.replace("-preview.", "-nightly."),
-    FIRST_LAUNCHER_WITH_SAFE_ROLLBACK,
+    compareExactServiceVersions(version, FIRST_ZHARF_RELEASE) >= 0
+      ? FIRST_ZHARF_LAUNCHER_WITH_SAFE_ROLLBACK
+      : FIRST_LAUNCHER_WITH_SAFE_ROLLBACK,
   ) >= 0;
 const decodePreflightJson = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.Unknown));
 

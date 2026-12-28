@@ -40,7 +40,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("installer chan
         // An existing completed install isolates release resolution from archive downloads.
         await NodeFSP.mkdir(target, { recursive: true });
         await NodeFSP.writeFile(NodePath.join(target, ".install-complete"), `${version}\n`);
-        await NodeFSP.writeFile(NodePath.join(target, "zharf-code"), "#!/bin/sh\n", { mode: 0o755 });
+        await NodeFSP.writeFile(NodePath.join(target, "zharf-code"), "#!/bin/sh\n", {
+          mode: 0o755,
+        });
         await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
         const address = server.address();
         if (!address || typeof address === "string") throw new Error("Expected a TCP listener");

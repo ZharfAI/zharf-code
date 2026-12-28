@@ -6,7 +6,13 @@
  * Plain code over a few ports, so it is tested without a server; ZharfRemote.ts wires the ports.
  */
 import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
-import { isListedThreadLineage, type OrchestrationV2ShellStreamItem, type OrchestrationV2ThreadProjection, type OrchestrationV2ThreadShell, type OrchestrationV2ThreadStreamItem } from "@t3tools/contracts/orchestrationV2";
+import {
+  isListedThreadLineage,
+  type OrchestrationV2ShellStreamItem,
+  type OrchestrationV2ThreadProjection,
+  type OrchestrationV2ThreadShell,
+  type OrchestrationV2ThreadStreamItem,
+} from "@t3tools/contracts/orchestrationV2";
 import type { ServerProvider } from "@t3tools/contracts/server";
 
 import {

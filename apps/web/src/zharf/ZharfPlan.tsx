@@ -2,7 +2,10 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId, RunId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProviderUsageLimits, ServerProviderUsageWallet } from "@t3tools/contracts/providerUsageLimits";
+import type {
+  ServerProviderUsageLimits,
+  ServerProviderUsageWallet,
+} from "@t3tools/contracts/providerUsageLimits";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import {
@@ -10,11 +13,11 @@ import {
   ZHARF_WALLET_ON_CREDIT_ID,
   type ZharfRefusalCode,
 } from "@t3tools/shared/zharfPlan";
-import { msg, useGT, useMessages } from "gt-react";
+import { mSource, useGT, useMessages } from "gt-react";
 import { WalletIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
-import { m, type MessageResolver } from "../i18n/messages";
+import type { MessageResolver } from "../i18n/messages";
 import { ensureLocalApi } from "../localApi";
 import { serverEnvironment } from "../state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../state/session";
@@ -49,6 +52,7 @@ function useWalletSwitch(environmentId: EnvironmentId, instanceId: ProviderInsta
   const consume = useAtomCommand(serverEnvironment.consumeResetCredit, { reportFailure: false });
   const canManage = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const [busy, setBusy] = useState(false);
+  const gt = useGT();
   const set = async (on: boolean) => {
     if (!readEnvironmentScope(environmentId, AuthProvidersManageScope)) return;
     setBusy(true);
@@ -61,7 +65,7 @@ function useWalletSwitch(environmentId: EnvironmentId, instanceId: ProviderInsta
     const cause = squashAtomCommandFailure(result);
     toastManager.add({
       type: "error",
-      title: m(msg`Could not change Continue from wallet`),
+      title: gt`Could not change Continue from wallet`,
       ...(cause instanceof Error ? { description: cause.message } : {}),
     });
   };
@@ -191,7 +195,7 @@ export function zharfRefusalBannerItem(
       readonly provider: ServerProvider;
     } | null;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ComposerBannerStackItem {
   const opensAt =
     input.resetAt === null

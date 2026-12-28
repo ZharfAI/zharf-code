@@ -86,7 +86,7 @@ const RELEASE_INDEX_MAX_PAGES = 10;
  * Iran's national network), read like an organization's update mirror. GitHub is not asked, so a
  * GitHub token has nothing to unlock.
  */
-const resolveNewestVersion = (
+export const resolveNewestVersion = (
   channel: CliReleaseChannel,
   _githubToken?: string | undefined,
   _retryCommand?: string | undefined,

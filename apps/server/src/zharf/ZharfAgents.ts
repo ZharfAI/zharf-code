@@ -3,7 +3,12 @@
  * request to platform.zharf.ai. Why each setting is needed: zharf/README.md, "The Zharf agents".
  */
 import type { CustomModelSetting } from "@t3tools/contracts/model";
-import { ProviderDriverKind, type ProviderInstanceConfig, ProviderInstanceId, type ProviderInstanceEnvironmentVariable } from "@t3tools/contracts/providerInstance";
+import {
+  ProviderDriverKind,
+  type ProviderInstanceConfig,
+  ProviderInstanceId,
+  type ProviderInstanceEnvironmentVariable,
+} from "@t3tools/contracts/providerInstance";
 import type { ServerSettings } from "@t3tools/contracts/settings";
 
 import type { PlatformModel } from "./ZharfPlatform.ts";

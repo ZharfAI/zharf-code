@@ -6,12 +6,15 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { usageLimitRecoveryBannerItem } from "../components/chat/UsageLimitRecoveryBanner";
 import { zharfPlatformOf } from "./ZharfPlan";
-import { errorPresentation, zharfAuthMethodName,
+import {
+  errorPresentation,
+  zharfAuthMethodName,
   zharfPayer,
   zharfRefusalDescription,
   zharfRefusalTitle,
   zharfWalletAmount,
-  zharfWindowLabel } from "./zharfPlanCopy";
+  zharfWindowLabel,
+} from "./zharfPlanCopy";
 
 const wallet = { available: "12.345678", unit: "ZHARF" } as const;
 
@@ -87,6 +90,7 @@ describe("a Zharf plan's refusal", () => {
       runId: RunId.make("run-1"),
       errorCode: "zharf_trial_daily_used",
       resetAt: new Date(2026, 11, 10, 0, 0).toISOString(),
+      isRetry: false,
       stoppedAt: stoppedAt.toISOString(),
       settled: false,
       requestPending: false,

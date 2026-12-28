@@ -525,6 +525,7 @@ export const RULES: readonly Rule[] = [
       if (path === "apps/server/package.json" && /"name":\s*"$/.test(before)) return match;
       if (/--filter[\s=]+$|affected\.includes\("$/.test(before)) return match; // the package "t3"
       if (/^\s*(?:=[^=>]|!==|===|\?\?)/.test(after)) return match; // t3 = …, t3 !== …
+      if (/^\n\s*\.[a-z]\w*\(/.test(text.slice(offset + match.length))) return match; // t3⏎.steer(…)
       if (/(?:const|let|var|return|[{,([:=?])\s*$/.test(before) && /^\s*[,;})\]:]/.test(after)) {
         return match; // { t3, app }, return t3;, (t3), [t3]: …, projectId: t3 }
       }
@@ -536,7 +537,12 @@ export const RULES: readonly Rule[] = [
 
   // ── Names people read ────────────────────────────────────────────────────────────────────
   // \s+ keeps a name that JSX or Markdown wrapped across lines ("…through T3\n  Connect.")
-  { id: "name", find: /(?:\b|(?<=\\u0000))T3(\s+)Code\b/g, replace: "Zharf$1Code", not: SAMPLE_DATA },
+  {
+    id: "name",
+    find: /(?:\b|(?<=\\u0000))T3(\s+)Code\b/g,
+    replace: "Zharf$1Code",
+    not: SAMPLE_DATA,
+  },
   { id: "name-plus", find: /\bT3\+Code\b/g, replace: "Zharf+Code" }, // a form-encoded body
   { id: "name-hyphen", find: /\bT3-Code\b/g, replace: "Zharf-Code" },
   { id: "connect", find: /\bT3(\s+)Connect\b/g, replace: "Zharf$1Connect", not: SAMPLE_DATA },

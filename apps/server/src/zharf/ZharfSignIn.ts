@@ -409,18 +409,18 @@ const withZharfAuth =
  * the balance just after, instead of the agent's raw error. Other failures pass unchanged.
  */
 const reviseRefusals = (
-  runtime: ProviderAdapter.ProviderAdapterV2SessionRuntime,
+  runtime: ProviderAdapter.ProviderAdapterSessionRuntime,
   revise: (
     failure: OrchestrationV2ProviderFailure,
     model: string | undefined,
   ) => Effect.Effect<OrchestrationV2ProviderFailure>,
   afterTurn: Effect.Effect<void>,
-): ProviderAdapter.ProviderAdapterV2SessionRuntime => {
+): ProviderAdapter.ProviderAdapterSessionRuntime => {
   // The model each native thread last ran, so a refusal can be read against its plan tier.
   const models = new Map<string, string>();
   const reviseEvent = (
-    event: ProviderAdapter.ProviderAdapterV2Event,
-  ): Effect.Effect<ProviderAdapter.ProviderAdapterV2Event> => {
+    event: ProviderAdapter.ProviderAdapterEvent,
+  ): Effect.Effect<ProviderAdapter.ProviderAdapterEvent> => {
     if (event.type !== "turn.terminal") return Effect.succeed(event);
     if (event.status !== "failed") return Effect.as(afterTurn, event);
     return afterTurn.pipe(
@@ -430,21 +430,23 @@ const reviseRefusals = (
   };
   const revised = (
     events: Stream.Stream<
-      ProviderAdapter.ProviderAdapterV2Event,
-      ProviderAdapter.ProviderAdapterV2Error
+      ProviderAdapter.ProviderAdapterEvent,
+      ProviderAdapter.ProviderAdapterError
     >,
   ) => Stream.mapEffect(events, reviseEvent);
+  const { subscribeEvents } = runtime;
   return {
     ...runtime,
     events: revised(runtime.events),
-    ...(runtime.subscribeEvents
+    ...(subscribeEvents
       ? {
-          subscribeEvents: runtime.subscribeEvents.pipe(
-            Effect.map((subscription) => ({
-              ...subscription,
-              events: revised(subscription.events),
-            })),
-          ),
+          subscribeEvents: (accept) =>
+            subscribeEvents(accept).pipe(
+              Effect.map((subscription) => ({
+                ...subscription,
+                events: revised(subscription.events),
+              })),
+            ),
         }
       : {}),
     startTurn: (input) =>

@@ -2,7 +2,11 @@ import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime"
 import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ZharfTopUpOffer, ZharfTopUpPayment, ZharfTopUpStarted } from "@t3tools/contracts/zharf";
+import type {
+  ZharfTopUpOffer,
+  ZharfTopUpPayment,
+  ZharfTopUpStarted,
+} from "@t3tools/contracts/zharf";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useState } from "react";
 

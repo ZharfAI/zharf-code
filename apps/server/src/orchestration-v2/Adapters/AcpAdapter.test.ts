@@ -5316,10 +5316,9 @@ describe("AcpAdapter", () => {
         assert.include(prompts.at(-1) ?? "", tag("Note C"));
         const injectedSent = yield* Deferred.make<void>();
         steerOutcomes.push({ _tag: "waitId", steerId: "steer-injected-1", sent: injectedSent });
-        const injectedFiber = yield* (
-          zharf -
-          code.steer("Injected steer", { appContext: ctx("Note D") }).pipe(Effect.forkScoped)
-        );
+        const injectedFiber = yield* t3
+          .steer("Injected steer", { appContext: ctx("Note D") })
+          .pipe(Effect.forkScoped);
         yield* Deferred.await(injectedSent);
         yield* acp.controller().emitSessionUpdate({
           sessionUpdate: "session_info_update",

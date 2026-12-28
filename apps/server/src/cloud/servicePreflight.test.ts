@@ -150,6 +150,23 @@ it.each([
   expect(result.reason.endsWith(moreInfo)).toBe(true);
 });
 
+// Zharf Code's own numbers, from 1.0.0, sort above T3 Code's: 1.4.1 has the launcher of 0.1.16.
+it.each([
+  ["0.1.13-zharf.2", "blocked"],
+  ["1.0.0", "blocked"],
+  ["1.4.1", "blocked"],
+  ["1.5.0", "ready"],
+  ["2.0.0", "ready"],
+] as const)("a remote update under the launcher of Zharf Code %s is %s", (version, status) => {
+  const result = runServicePreflight({
+    databasePath: "/missing/statev2.sqlite",
+    launcherProtocol: SERVICE_LAUNCHER_PROTOCOL,
+    trial: { ...noMemory, runningLauncherVersion: version },
+    version: "9.8.7",
+  });
+  expect(result.status).toBe(status);
+});
+
 const makeDatabase = Effect.fn("makeDatabase")(function* () {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;

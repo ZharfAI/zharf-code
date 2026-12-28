@@ -228,33 +228,34 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
-  it.effect.each([
-    ["on a metered network", { metered: true }],
-  ] as const)("offers but does not download in the background %s", ([, options]) => {
-    const harness = makeHarness({
-      ...options,
-      checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.4" })),
-      downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.4" })),
-    });
+  it.effect.each([["on a metered network", { metered: true }]] as const)(
+    "offers but does not download in the background %s",
+    ([, options]) => {
+      const harness = makeHarness({
+        ...options,
+        checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.4" })),
+        downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.4" })),
+      });
 
-    return Effect.scoped(
-      Effect.gen(function* () {
-        const updates = yield* DesktopUpdates.DesktopUpdates;
-        yield* updates.configure;
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
 
-        yield* TestClock.adjust("15 seconds");
-        harness.emit("resume");
-        yield* TestClock.adjust("1 hour");
-        assert.equal(harness.checkCount(), 3);
-        assert.equal(harness.downloadCount(), 0);
-        assert.equal((yield* updates.getState).availableVersion, "1.2.4");
+          yield* TestClock.adjust("15 seconds");
+          harness.emit("resume");
+          yield* TestClock.adjust("1 hour");
+          assert.equal(harness.checkCount(), 3);
+          assert.equal(harness.downloadCount(), 0);
+          assert.equal((yield* updates.getState).availableVersion, "1.2.4");
 
-        assert.isTrue((yield* updates.download).completed);
-        assert.equal(harness.downloadCount(), 1);
-        assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
-      }),
-    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
-  });
+          assert.isTrue((yield* updates.download).completed);
+          assert.equal(harness.downloadCount(), 1);
+          assert.equal((yield* updates.getState).downloadedVersion, "1.2.4");
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
 
   it.effect("limits retries for alternating failed offers across restarts", () => {
     let version = "1.2.4";
@@ -391,26 +392,29 @@ describe("DesktopUpdates", () => {
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
   });
 
-  it.effect("downloads an update a scheduled check finds, on a laptop too, without being asked", () => {
-    const harness = makeHarness({
-      alwaysOn: false,
-      checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.5" })),
-      downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.5" })),
-    });
+  it.effect(
+    "downloads an update a scheduled check finds, on a laptop too, without being asked",
+    () => {
+      const harness = makeHarness({
+        alwaysOn: false,
+        checkForUpdates: Effect.sync(() => harness.emit("update-available", { version: "1.2.5" })),
+        downloadUpdate: Effect.sync(() => harness.emit("update-downloaded", { version: "1.2.5" })),
+      });
 
-    return Effect.scoped(
-      Effect.gen(function* () {
-        const updates = yield* DesktopUpdates.DesktopUpdates;
-        yield* updates.configure;
-        assert.equal(harness.downloadCount(), 0);
+      return Effect.scoped(
+        Effect.gen(function* () {
+          const updates = yield* DesktopUpdates.DesktopUpdates;
+          yield* updates.configure;
+          assert.equal(harness.downloadCount(), 0);
 
-        yield* TestClock.adjust("15 seconds");
-        yield* flushCallbacks;
-        assert.equal(harness.downloadCount(), 1);
-        assert.equal(harness.sentStates.at(-1)?.status, "downloaded");
-      }),
-    ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
-  });
+          yield* TestClock.adjust("15 seconds");
+          yield* flushCallbacks;
+          assert.equal(harness.downloadCount(), 1);
+          assert.equal(harness.sentStates.at(-1)?.status, "downloaded");
+        }),
+      ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));
+    },
+  );
 
   it.effect.each([
     { platform: "darwin", installsOnQuit: true },
