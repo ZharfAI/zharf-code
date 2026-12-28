@@ -123,6 +123,7 @@ function UsageAccessRows({
                 <div key={key} className="flex items-center gap-3 px-3.5 py-3">
                   <ProviderInstanceIcon
                     driverKind={prompt.driver}
+                    instanceId={prompt.instanceId}
                     displayName={label}
                     accentColor={accentColor}
                   />

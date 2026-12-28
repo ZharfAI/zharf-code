@@ -36,8 +36,11 @@ export function MiddleTruncate({
     <span
       onCopy={copyWithoutSegmentBreak}
       {...(showTitle ? { title: value } : {})}
+      // Zharf Code: head, then tail, also in a right-to-left page, or `zharf-t3` reads "t3-zharf".
+      {...(split ? { dir: "ltr" } : {})}
       className={cn(
         "inline-flex min-w-0 max-w-full overflow-hidden whitespace-nowrap",
+        split && "rtl:justify-end",
         variant === "cap-aligned" &&
           // Padding keeps descenders inside the box, so the cut does not clip them.
           "overflow-x-clip overflow-y-visible [&>span]:[text-box:trim-both_cap_alphabetic] [&>span]:-mb-1 [&>span]:pb-1 [&>span]:overflow-x-clip [&>span]:overflow-y-visible",

@@ -271,7 +271,7 @@ describe("Zharf sign-in", () => {
       instanceId: ProviderInstanceId.make("zharfClaude"),
       auth: { status: "authenticated" as const },
     };
-    await using screen = await renderSetup({ provider: zharf });
+    await using _screen = await renderSetup({ provider: zharf });
 
     await page.getByRole("button", { name: "Manage account" }).click();
     await page.getByRole("menuitem", { name: "Switch account" }).click();
