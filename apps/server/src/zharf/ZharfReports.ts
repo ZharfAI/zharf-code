@@ -2,15 +2,16 @@
  * What Zharf Code tells platform.zharf.ai of itself (docs/user/telemetry.md): its version, and what
  * failed, by short code. Built from closed lists, so an error's own text can never be sent.
  */
-import type { ServerProvider } from "@t3tools/contracts";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import * as HostProcess from "@t3tools/shared/HostProcess";
-import { isCiEnvironment, isDoNotTrackSet } from "@t3tools/shared/otelEnvironment";
+import { resolveTelemetryStatus } from "@t3tools/shared/otelEnvironment";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schedule from "effect/Schedule";
 import * as Stream from "effect/Stream";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as ServerConfig from "../config.ts";
@@ -80,9 +81,7 @@ export const plainCode = (...candidates: ReadonlyArray<string | null | undefined
 /** Off for tests, CI and anyone who turned telemetry off for upstream's own switches. */
 const allowedHere = (environment: NodeJS.ProcessEnv) =>
   environment.ZHARF_CODE_AGENTS !== "off" &&
-  !/^(false|0|no|off|n)$/iu.test(environment.T3CODE_TELEMETRY_ENABLED?.trim() ?? "") &&
-  !isDoNotTrackSet(environment) &&
-  !isCiEnvironment(environment);
+  resolveTelemetryStatus({ env: environment }).effectiveTier !== "off";
 
 const wireReport = (report: ZharfReport) => ({
   event: report.event,
@@ -110,7 +109,7 @@ const make = Effect.gen(function* () {
   const send = Effect.gen(function* () {
     if (waiting.size === 0) return;
     const current = yield* settings.getSettings;
-    if (!current.zharfProblemReports) {
+    if (!current.zharfProblemReports || current.telemetryTier === "off") {
       waiting.clear();
       return;
     }

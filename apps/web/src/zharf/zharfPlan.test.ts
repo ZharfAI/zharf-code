@@ -1,18 +1,17 @@
-import { ProviderInstanceId, RunId, type ServerProvider } from "@t3tools/contracts";
+import { RunId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { ZHARF_REFUSAL_CODES } from "@t3tools/shared/zharfPlan";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { usageLimitRecoveryBannerItem } from "../components/chat/UsageLimitRecoveryBanner";
-import { providerErrorPresentation } from "../session-logic";
 import { zharfPlatformOf } from "./ZharfPlan";
-import {
-  zharfAuthMethodName,
+import { errorPresentation, zharfAuthMethodName,
   zharfPayer,
   zharfRefusalDescription,
   zharfRefusalTitle,
   zharfWalletAmount,
-  zharfWindowLabel,
-} from "./zharfPlanCopy";
+  zharfWindowLabel } from "./zharfPlanCopy";
 
 const wallet = { available: "12.345678", unit: "ZHARF" } as const;
 
@@ -105,7 +104,7 @@ describe("a Zharf plan's refusal", () => {
   });
 
   it("titles the timeline row the same way, without the agent's retries", () => {
-    const presentation = providerErrorPresentation({
+    const presentation = errorPresentation({
       type: "error",
       status: "failed",
       retry: { attempt: 1, maxAttempts: 1, retryDelayMs: null },

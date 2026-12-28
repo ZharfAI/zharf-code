@@ -3,13 +3,13 @@
  * in full (the caller, the files it reads, where it saves) before it is sent, since what the
  * platform makes is charged whether or not it can be saved here.
  */
-import { OrchestratorMcpFailure } from "@t3tools/contracts";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 
 import * as ServerConfig from "../../../config.ts";
 import { threadWorkspaceRoot } from "../../../project/threadWorkspaceRoot.ts";

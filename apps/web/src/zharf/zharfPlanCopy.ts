@@ -1,9 +1,11 @@
-import type { ServerProviderUsageWallet, ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWallet, ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import {
   ZHARF_PLAN_WINDOW_ID,
   ZHARF_TRIAL_DAY_WINDOW_ID,
+  isZharfRefusalCode,
   type ZharfRefusalCode,
 } from "@t3tools/shared/zharfPlan";
+import { providerErrorPresentation } from "@t3tools/client-runtime/work-log/presentation";
 import { msg, type Msg } from "gt-react";
 
 import { m, type MessageResolver } from "../i18n/messages";
@@ -14,9 +16,10 @@ import { m, type MessageResolver } from "../i18n/messages";
  */
 
 /** The two ways to pay (apps/server/src/zharf/ZharfSignIn.ts), named by their method ids. */
+export const ZHARF_API_KEY_METHOD = "zharf-api-key";
 const AUTH_METHODS: Readonly<Record<string, string | Msg>> = {
   zharf: msg`Zharf account`,
-  "zharf-api-key": msg({ context: "sign in to Zharf with a key made by hand" })`API key`,
+  [ZHARF_API_KEY_METHOD]: msg({ context: "sign in to Zharf with a key made by hand" })`API key`,
 };
 
 export function zharfAuthMethodName(
@@ -80,6 +83,19 @@ const TITLES: Record<ZharfRefusalCode, string | Msg> = {
 
 export function zharfRefusalTitle(code: ZharfRefusalCode, resolve: MessageResolver = m): string {
   return resolve(TITLES[code]);
+}
+
+/** An error row's text: a Zharf plan or wallet refusal is final, whatever the agent retried before it. */
+export function errorPresentation(
+  ...[item, resolve = m, locale]: Parameters<typeof providerErrorPresentation>
+): ReturnType<typeof providerErrorPresentation> {
+  if (!isZharfRefusalCode(item.failure.code)) {
+    return providerErrorPresentation(item, resolve, locale);
+  }
+  return {
+    label: zharfRefusalTitle(item.failure.code, resolve),
+    detail: zharfRefusalDescription(item.failure.code, null, undefined, resolve),
+  };
 }
 
 /**

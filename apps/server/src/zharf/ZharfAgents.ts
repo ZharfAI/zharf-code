@@ -2,14 +2,9 @@
  * The Zharf agents: upstream's Claude Code and Codex drivers, as two instances that send every
  * request to platform.zharf.ai. Why each setting is needed: zharf/README.md, "The Zharf agents".
  */
-import {
-  type CustomModelSetting,
-  ProviderDriverKind,
-  type ProviderInstanceConfig,
-  ProviderInstanceId,
-  type ProviderInstanceEnvironmentVariable,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import type { CustomModelSetting } from "@t3tools/contracts/model";
+import { ProviderDriverKind, type ProviderInstanceConfig, ProviderInstanceId, type ProviderInstanceEnvironmentVariable } from "@t3tools/contracts/providerInstance";
+import type { ServerSettings } from "@t3tools/contracts/settings";
 
 import type { PlatformModel } from "./ZharfPlatform.ts";
 

@@ -3,12 +3,8 @@
  * turn means: the platform refuses a call its plan cannot pay with a 402 or 403, which reaches the
  * app as the agent's own error text. zharf/README.md, "Plans", says why each rule is here.
  */
-import type {
-  OrchestrationV2ProviderFailure,
-  ServerProviderUsageLimits,
-  ServerProviderUsageWallet,
-  ServerProviderUsageWindow,
-} from "@t3tools/contracts";
+import type { OrchestrationV2ProviderFailure } from "@t3tools/contracts/orchestrationV2";
+import type { ServerProviderUsageLimits, ServerProviderUsageWallet, ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 import {
   nextTehranMidnight,
   ZHARF_PLAN_WINDOW_ID,

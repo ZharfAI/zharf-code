@@ -5,13 +5,10 @@
  * them again. So the sign-in flows live here, for the server's lifetime, and each agent built
  * again is handed the same flow: what the app shows of the sign-in survives the rebuild.
  */
-import {
-  type OrchestrationV2ProviderFailure,
-  ProviderSetupError,
-  type ProviderAuthResponse,
-  type ProviderInstanceId,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import type { OrchestrationV2ProviderFailure } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { ProviderSetupError, type ProviderAuthResponse } from "@t3tools/contracts/providerSetup";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import type { ProviderAuthController } from "@t3tools/provider-core/server/auth";
 import type { ProviderDriver, ProviderInstance } from "@t3tools/provider-core/server/driver";
 import { ProviderDriverError } from "@t3tools/provider-core/server/errors";
@@ -36,7 +33,7 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as NodeOS from "node:os";
 import * as NodeUtil from "node:util";
-import { HttpClient } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
 
 import * as ServerConfig from "../config.ts";
 import * as Settings from "../serverSettings.ts";

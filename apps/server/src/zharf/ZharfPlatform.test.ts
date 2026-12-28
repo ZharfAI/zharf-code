@@ -1,6 +1,8 @@
 import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { HttpClient, HttpClientError, HttpClientResponse } from "effect/http";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientError from "effect/http/HttpClientError";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import { describe, expect } from "vite-plus/test";
 
 import * as ZharfPlatform from "./ZharfPlatform.ts";

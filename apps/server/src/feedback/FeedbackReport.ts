@@ -1,4 +1,4 @@
-import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts";
+import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts/agentFeedback";
 import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -51,10 +51,16 @@ export const FeedbackReport = Schema.Struct({
   trace: Schema.NullOr(FeedbackTrace),
 });
 
-/** What `t3_feedback` answers: the report, with only the size of what its trace attached. */
+export const automaticFeedbackNote = (sent: boolean) =>
+  sent
+    ? "Queued metadata for delivery, including kind and subject. The report text (expected, actual, workaround), threadId, id and createdAt stayed local. No conversation was sent."
+    : "Saved locally. Nothing was sent.";
+
+/** The local report and delivery status for automatic feedback. */
 export const FeedbackSubmitResult = Schema.Struct({
   ...reportFields,
   ...storedFields,
+  note: Schema.optionalKey(Schema.String),
   trace: Schema.NullOr(FeedbackTrace.mapFields(Struct.omit(["entries"]))),
 });
 
@@ -69,7 +75,7 @@ export const FeedbackAwaitingApproval = Schema.Struct({
 export type FeedbackAwaitingApproval = typeof FeedbackAwaitingApproval.Type;
 
 export const FEEDBACK_OFF_MESSAGE =
-  "Agent feedback is off. Turn it on in Zharf Code under Settings > Labs, then try again.";
+  "Agent feedback is off. Turn it on in Zharf Code under Settings > Maintenance, then try again.";
 
 export class FeedbackOffError extends Schema.TaggedError<FeedbackOffError>()(
   "FeedbackOffError",
@@ -155,7 +161,10 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "zharf-code environment link",
   "zharf-code environment list",
   "zharf-code environment unlink",
+  "zharf-code mcp",
+  "zharf-code mcp url",
   "zharf-code browser",
+  "zharf-code browser open",
   "zharf-code browser setup",
   "zharf-code project",
   "zharf-code project add",
@@ -168,6 +177,12 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "zharf-code thread show",
   "zharf-code thread configure",
   ...ZHARF_REMOTE_CLI_COMMANDS,
+  "zharf-code thread settle",
+  "zharf-code thread unsettle",
+  "zharf-code usage",
+  "zharf-code usage limits",
+  "zharf-code usage tokens",
+  "zharf-code usage cost",
   "zharf-code feedback",
   "zharf-code feedback list",
   "zharf-code workflow",
@@ -207,6 +222,7 @@ const T3_CLI_COMMANDS: ReadonlyArray<string> = [
   "zharf-code policy check",
   "zharf-code policy templates",
   "zharf-code policy settings",
+  "zharf-code policy sign",
   "zharf-code triage",
   "zharf-code connect",
   "zharf-code connect link",
