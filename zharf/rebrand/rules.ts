@@ -98,6 +98,12 @@ export const RULES: readonly Rule[] = [
     replace: "owner$1$2zharfai$2$3$4zharf-code$4",
     not: SAMPLE_DATA,
   },
+  // …and compared: feed.owner === "pingdotgg" && feed.repo === "t3code"
+  {
+    id: "repo-compared",
+    find: /(?<=\.owner === )"pingdotgg"( && [\w.]+\.repo === )"t3code"/g,
+    replace: '"ZharfAI"$1"zharf-code"',
+  },
   // The same pair passed as two arguments: ids("pingdotgg", "t3code")
   {
     id: "repo-args",
@@ -116,7 +122,7 @@ export const RULES: readonly Rule[] = [
   // T3's store listings: Zharf Code's phone apps are not published yet, so the download page.
   {
     id: "store-links",
-    find: /https:\/\/(?:apps\.apple\.com\/[a-z]{2}\/app\/t3-code-remote-claude-more\/id6787819824|play\.google\.com\/store\/apps\/details\?id=com\.t3tools\.t3code)/g,
+    find: /https:\/\/(?:apps\.apple\.com\/[a-z]{2}\/app\/t3-code-remote-claude-more\/id6787819824|apps\.apple\.com\/app\/id6787819824|play\.google\.com\/store\/apps\/details\?id=com\.t3tools\.t3code)/g,
     replace: "https://platform.zharf.ai/code",
   },
   // The same legal pages platform.zharf.ai links to.
@@ -252,13 +258,24 @@ export const RULES: readonly Rule[] = [
     find: /(?<=executableName: ["'])t3code(?=["'])/g,
     replace: BRAND.linuxExecutable,
   },
+  // The .deb's link to the executable, beside its .desktop entry
+  {
+    id: "linux-executable-link",
+    find: /(?<=replace\(\/\\\.desktop\$\/u, ""\), ")t3code(?="\))/g,
+    replace: BRAND.linuxExecutable,
+    only: /^apps\/desktop\/src\/app\/DesktopLinuxUrlHandler\.ts$/,
+  },
   // Not the "t3code.desktop.mode" trace attribute
   {
     id: "desktop-file",
     find: /\bt3code\.desktop\b(?!\.)/g,
     replace: `${BRAND.linuxExecutable}.desktop`,
   },
-  { id: "service-unit", find: /\bt3code(?=\.service\b)/g, replace: BRAND.command },
+  {
+    id: "service-unit",
+    find: /\bt3code(?=\.service\b)|(?<=\bsystemctl --user (?:start|stop|restart|status|enable|disable) )t3code\b/g,
+    replace: BRAND.command,
+  },
   { id: "dbus-name", find: /\bcom\.t3tools\.(KdeCapture|SnapShot)\b/g, replace: "ai.zharf.$1" },
   { id: "dbus-path", find: /\/com\/t3tools\/(KdeCapture|SnapShot)\b/g, replace: "/ai/zharf/$1" },
   { id: "metainfo-developer", find: /(?<=<developer id=")com\.t3tools(?=")/g, replace: "ai.zharf" },
@@ -485,7 +502,7 @@ export const RULES: readonly Rule[] = [
   {
     id: "cli-path",
     // not refs/t3, the hidden checkpoint refs (kept, gate.ts)
-    find: /(?<=[/\\])(?<!\brefs\/)t3(?=["'`\s;:)\]%]|\$\/|\\[nrt]|$)/gm,
+    find: /(?<=[/\\])(?<!\brefs\/)t3(?=["'`\s;:)\]%]|\$\/|\\["nrt]|$)/gm,
     replace: BRAND.command,
     not: new RegExp(`\\.[ch]$|${SAMPLE_DATA.source}`),
   },
@@ -519,7 +536,7 @@ export const RULES: readonly Rule[] = [
 
   // ── Names people read ────────────────────────────────────────────────────────────────────
   // \s+ keeps a name that JSX or Markdown wrapped across lines ("…through T3\n  Connect.")
-  { id: "name", find: /\bT3(\s+)Code\b/g, replace: "Zharf$1Code", not: SAMPLE_DATA },
+  { id: "name", find: /(?:\b|(?<=\\u0000))T3(\s+)Code\b/g, replace: "Zharf$1Code", not: SAMPLE_DATA },
   { id: "name-plus", find: /\bT3\+Code\b/g, replace: "Zharf+Code" }, // a form-encoded body
   { id: "name-hyphen", find: /\bT3-Code\b/g, replace: "Zharf-Code" },
   { id: "connect", find: /\bT3(\s+)Connect\b/g, replace: "Zharf$1Connect", not: SAMPLE_DATA },
