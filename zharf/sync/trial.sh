@@ -57,6 +57,15 @@ new_strings() { # APP: English texts of the new release that main does not have
   ' "$1" "$ours" "try/$tag"
 }
 web="$(new_strings web)" desktop="$(new_strings desktop)"
+
+# What a merge without conflicts can still get wrong (zharf/README.md, "What a clean merge hides").
+code=(apps/server/src apps/desktop/src apps/web/src 'packages/*/src' ':!*.test.*' ':!*/translations/*')
+base="v$(git show "$ours:zharf/upstream-version" | tr -d '[:space:]')"
+git fetch --quiet --no-tags upstream "refs/tags/${base}:refs/tags/${base}" 2>/dev/null || true
+versions="$(git diff "$base" "$tag" -- "${code[@]}" 2>/dev/null \
+  | sed -nE 's/^\+(export )?const ([A-Z][A-Z0-9_]*) = ("0\.[0-9]+\.[0-9]+[^"]*").*/\2 = \3/p' | sort -u || true)"
+hosts() { git grep -hoE 'https?://[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+' "$1" -- "${code[@]}" | sort -u; }
+addresses="$(comm -13 <(hosts "$ours") <(hosts "try/$tag") | grep -v -E '\.(test|example|invalid)$|example\.(com|org)$' || true)"
 strings=$(( web + desktop ))
 
 {
@@ -68,6 +77,14 @@ strings=$(( web + desktop ))
   echo "- **${names:-0}** T3 name(s) the rebrand rules let through"
   echo
   echo "The steps are in [zharf/README.md](https://github.com/ZharfAI/zharf-code/blob/main/zharf/README.md)."
+  if [[ -n "$versions" ]]; then
+    printf '\nNew version checks. Our numbers start at 1.0.0 and pass every one of them, whatever T3 Code they are built on:\n\n'
+    sed 's/.*/- `&`/' <<< "$versions"
+  fi
+  if [[ -n "$addresses" ]]; then
+    printf '\nNew web addresses in the code:\n\n'
+    sed 's/.*/- `&`/' <<< "$addresses"
+  fi
   if grep -q '^The rebrand needs a look\.$' "$out/rebrand.log"; then
     printf '\n<details>\n<summary>What the rebrand says</summary>\n\n```\n'
     # The backticks of a source line must not close the block.

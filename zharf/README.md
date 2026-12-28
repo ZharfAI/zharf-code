@@ -53,6 +53,23 @@ Nobody has to remember to look for a new release:
 The merge, the translation and the release stay with a person: upstream sometimes removes what the fork builds on
 (plan mode, below), and a merge without conflicts can still lose a feature.
 
+## What a clean merge hides
+
+A sync can merge, pass its types and still be wrong. After each one, look at:
+
+- **Analytics.** Zharf Code promises to send no usage data (`docs/user/telemetry.md`). Upstream rewrote it in 0.1.18
+  so that it needs no key; `AnalyticsService` stays off here while `T3CODE_TELEMETRY_HOST` is not set, and the
+  level is hidden from Settings (`useOffersTelemetry`). Look for a new sender, default or address.
+- **Version checks.** Upstream compares launchers, servers and apps with its own numbers, and ours, from 1.0.0, pass
+  every such check. A check that protects something needs our number too, as in `servicePreflight.ts`: launchers
+  before 1.5.0 roll a database back unsafely.
+- **Updates.** Everything comes from platform.zharf.ai: `cli/update.ts`, `cloud/selfUpdate.ts`, `cloud/npmRelease.ts`,
+  `DesktopUpdates.ts`. Every computer downloads what an hourly check finds; upstream leaves laptops out.
+- **Plan mode**, the **Zharf sign-in** (welcome page, Add provider, a provider's page), the **wallet** row and the refusal
+  card, the **model rail**'s names, **Persian** direction and search: open each one.
+
+The trial's issue lists new version checks and new addresses, so start there.
+
 ## Checks
 
 `.github/workflows/zharf-ci.yml` runs on every pull request and on `main`: leftover T3 names, types and
