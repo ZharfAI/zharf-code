@@ -30,13 +30,22 @@ The tunnel is up, but Zharf Code didn't respond on `127.0.0.1` (crashed, startin
 
 Restart Zharf Code on the host (`zharf-code service restart` for a background service) and run `zharf-code connect status`.
 
+## Zharf Code on the host returned an error
+
+The host answered but couldn't complete the request. A full disk on the host is one cause.
+
+1. Check that the host has free disk space.
+2. Restart Zharf Code on the host (`zharf-code service restart` for a background service).
+3. If it keeps failing, copy the diagnostics from **Details** and look for the trace ID in Zharf Code's log on the host.
+
 ## The Zharf Connect address does not resolve or answer
 
 The host's Zharf Connect address failed DNS, TLS, connection, or timed out.
 
 1. Confirm the host is online and run `zharf-code connect status`.
 2. If only the host fails, check DNS/VPN/proxy (stale DNS caches clear in ~30 minutes).
-3. If the address no longer points to this host, re-link it: toggle **Zharf Connect** off and on in **Settings → Sharing & access**, or run `zharf-code connect link` and restart the server.
+3. If the address is missing from public DNS, wait: the host asks Zharf Connect to publish it again after 5 minutes, and it can take 30 more to appear everywhere.
+4. If the address no longer points to this host, re-link it: toggle **Zharf Connect** off and on in **Settings → Sharing & access**, or run `zharf-code connect link` and restart the server.
 
 ## This device can't reach Zharf Connect
 
