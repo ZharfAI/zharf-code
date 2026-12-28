@@ -34,6 +34,25 @@ git merge upstream-rebranded               # fix conflicts, then run the tests
 
 To try a tag without touching `upstream-rebranded`: `SYNC_BRANCH=try/<tag> zharf/rebrand/sync-upstream.sh <tag>`.
 
+### The daily watch
+
+Nobody has to remember to look for a new release:
+
+1. **The trial** (`.github/workflows/zharf-sync-trial.yml`, `sync/trial.sh`), every morning on GitHub: when T3 Code
+   has a stable release newer than `zharf/upstream-version`, it rebrands it, tries the merge into `main` in memory
+   and opens one issue, "T3 Code <version>" (label `t3-sync`): files to merge by hand, texts to translate, T3
+   names the rules do not know. It changes no branch. The rebranded commit is kept with the run as
+   `sync.bundle`, so the sync can skip the install and the rebrand:
+   `git fetch sync.bundle try/v0.1.19:upstream-rebranded`, if the issue names nothing the rebrand let through.
+2. **The reminder** (`sync/t3-release-watch.sh`), every day at 10:30 on the owner's Mac (launchd
+   `ai.zharf.t3-release-watch`): one Telegram message with the issue's numbers, again every 7 days until `main` is on that
+   release. It runs there because the Telegram settings are there: the bot's token never goes into this public
+   repository. `t3-release-watch.sh --print` shows the message without sending it; after a change here,
+   run `zharf/sync/t3-release-watch.sh --install` on that Mac again.
+
+The merge, the translation and the release stay with a person: upstream sometimes removes what the fork builds on
+(plan mode, below), and a merge without conflicts can still lose a feature.
+
 ## Checks
 
 `.github/workflows/zharf-ci.yml` runs on every pull request and on `main`: leftover T3 names, types and

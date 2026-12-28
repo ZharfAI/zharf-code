@@ -1,0 +1,123 @@
+name: Zharf sync trial
+
+# Once a day: has T3 Code published a stable release newer than zharf/upstream-version? Then this rebrands it
+# as a sync would, tries the merge into main, and opens one issue, "T3 Code <version>" (label t3-sync), with
+# what a person has to settle. It changes no branch: the owner's daily reminder (zharf/sync/
+# t3-release-watch.sh) reads the issue, and the sync itself starts from the bundle kept with the run.
+#
+# Two jobs on purpose. `trial` installs and runs the new release's code, so it can only read; `report` can
+# write issues and runs nothing but gh.
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # 07:47 in Tehran, before the reminder at 10:30
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "T3 Code tag to try, such as v0.1.19. Empty: the latest stable release, if main does not have it."
+        required: false
+        type: string
+  # A change to the tools is tried on the release main is already built on, and reports nothing.
+  pull_request:
+    paths:
+      - ".github/workflows/zharf-sync-trial.yml"
+      - "zharf/sync/trial.sh"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zharf-sync-trial-${{ github.event.pull_request.number || 'daily' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  trial:
+    name: Try the newest release
+    if: github.repository == 'ZharfAI/zharf-code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      reported: ${{ steps.pick.outputs.reported }}
+    steps:
+      - name: Pick the release
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASKED: ${{ inputs.tag }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          base="$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/zharf/upstream-version" | tr -d '[:space:]')"
+          if [[ "$EVENT" == pull_request ]]; then tag="v$base"
+          elif [[ -n "$ASKED" ]]; then tag="$ASKED"
+          else tag="$(gh api repos/pingdotgg/t3code/releases/latest --jq .tag_name)"; fi
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Not a stable T3 Code tag: '$tag'"; exit 1; }
+          version="${tag#v}"
+          newest="$(printf '%s\n%s\n' "$base" "$version" | sort -V | tail -1)"
+          if [[ "$EVENT" != pull_request && -z "$ASKED" && "$newest" == "$base" ]]; then
+            echo "::notice::main is on T3 Code $base; the latest release is $version."; exit 0
+          fi
+          known="$(gh api -X GET "repos/$GITHUB_REPOSITORY/issues" -f labels=t3-sync -f state=all -f creator='github-actions[bot]' \
+            --jq "[.[] | select(.title == \"T3 Code $version\")] | length")"
+          if [[ "$EVENT" == schedule && "$known" != 0 ]]; then
+            echo "::notice::T3 Code $version was already tried."; exit 0
+          fi
+          { echo "version=$version"; echo "reported=$known"; } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout
+        if: steps.pick.outputs.version != ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          # The merge needs both histories.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Vite+
+        if: steps.pick.outputs.version != ''
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install: "false"
+
+      - name: Rebrand it and try the merge
+        if: steps.pick.outputs.version != ''
+        env:
+          VERSION: ${{ steps.pick.outputs.version }}
+        run: |
+          npm install --global "$(jq -r '.packageManager | split("+")[0]' package.json)"
+          zharf/sync/trial.sh "v$VERSION" "$RUNNER_TEMP/trial"
+          cat "$RUNNER_TEMP/trial/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the report and the rebranded release
+        if: steps.pick.outputs.version != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: t3-sync-trial
+          path: ${{ runner.temp }}/trial
+          retention-days: 60
+
+  report:
+    name: Open the issue
+    needs: trial
+    if: github.event_name != 'pull_request' && needs.trial.outputs.version != '' && needs.trial.outputs.reported == '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.trial.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh run download "$GITHUB_RUN_ID" --name t3-sync-trial --dir trial
+          printf '\nThe rebranded release is kept with [this run](%s/%s/actions/runs/%s) for 60 days.\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> trial/report.md
+          gh label create t3-sync --description "A T3 Code release to bring in" --color 0E8A7D --force
+          gh issue create --title "T3 Code $VERSION" --label t3-sync --body-file trial/report.md
