@@ -44,7 +44,7 @@ const REPORTER =
 const fakeAppImage = (canMount = true, app = REPORTER) => {
   const root = tempRoot();
   const image = NodePath.join(root, "image");
-  writeExecutable(NodePath.join(image, "zharf-code"), app);
+  writeExecutable(NodePath.join(image, "zharfcode"), app);
   const appImage = NodePath.join(root, "Zharf Code.AppImage");
   writeExecutable(
     appImage,
@@ -95,7 +95,7 @@ describe("renderCliShim", () => {
     const root = tempRoot();
     const image = NodePath.join(root, "image");
     // The CLI empties the mount, as the server's files leave it once the image is unmounted.
-    writeExecutable(NodePath.join(image, "zharf-code"), '#!/bin/sh\nrm -f "$0"\nexit 3\n');
+    writeExecutable(NodePath.join(image, "zharfcode"), '#!/bin/sh\nrm -f "$0"\nexit 3\n');
     const runtime = NodePath.join(root, "runtime");
     writeExecutable(
       runtime,

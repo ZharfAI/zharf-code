@@ -29,9 +29,11 @@ const SAMPLE_DATA = new RegExp(
     /^apps\/server\/src\/provider\/userInputAttachments\.test\.ts$/, // a tab, then 3, in RTF table text
     /^apps\/server\/src\/sourceControl\/SourceControlRepositoryService\.test\.ts$/, // clone folder
     /^apps\/web\/src\/components\/CommandPalette\.logic\.test\.ts$/, // "t3" finds project t3code
+    /^apps\/web\/src\/markdown-clipboard\.browser\.test\.ts$/, // what normalization does to a bare host; ours has a path
     /^packages\/client-runtime\/src\/operations\/projects\.test\.ts$/, // clone folder from a URL
     /^packages\/client-runtime\/src\/state\/filesystem\.test\.ts$/, // "t3" completes t3code
     /^packages\/shared\/src\/observability\.test\.ts$/, // x-tenant=t3
+    /^packages\/shared\/src\/readAloud\.test\.ts$/, // how addresses are read out; a host and one short segment
     /^packages\/shared\/src\/paletteSearch\.test\.ts$/, // queries against T3 titles and projects
     /^packages\/source-control-bitbucket\/src\/server\/BitbucketApi\.test\.ts$/, // a fork's name
     /^packages\/source-control-github\/src\/server\/GitHubAppSignIn\.test\.ts$/, // account login
@@ -160,8 +162,7 @@ export const RULES: readonly Rule[] = [
     id: "site",
     find: /(https?:\/\/)?(?<![\w.-])t3\.codes\b/g,
     replace: `$1${SITE_HOST_PATH}`,
-    // Sample addresses for what URL normalization does to a bare host; ours has a path, so it cannot stand in.
-    not: /^apps\/web\/src\/markdown-clipboard\.browser\.test\.ts$/,
+    not: SAMPLE_DATA,
   },
   // Heading anchors: the guides' headings are renamed, so links to them follow ("#the-t3-command"
   // is now "#the-zharf-code-command"). Markdown links, and the troubleshooting sections the app
@@ -257,6 +258,13 @@ export const RULES: readonly Rule[] = [
     id: "linux-executable",
     find: /(?<=executableName: ["'])t3code(?=["'])/g,
     replace: BRAND.linuxExecutable,
+  },
+  // The executable in the AppImage a test builds; the path-segment rule below would name it as the command.
+  {
+    id: "linux-executable-test",
+    find: /(?<=\bjoin\(image, )"t3code"/g,
+    replace: `"${BRAND.linuxExecutable}"`,
+    only: /^apps\/desktop\/src\/app\/DesktopCliShim\.test\.ts$/,
   },
   // The .deb's link to the executable, beside its .desktop entry
   {
