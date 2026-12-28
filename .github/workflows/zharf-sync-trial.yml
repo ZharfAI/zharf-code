@@ -91,6 +91,12 @@ jobs:
           zharf/sync/trial.sh "v$VERSION" "$RUNNER_TEMP/trial"
           cat "$RUNNER_TEMP/trial/report.md" >> "$GITHUB_STEP_SUMMARY"
 
+      # A trial that stops is a report like any other, so a run stays green. A change to the tools has to show
+      # that they still reach the merge.
+      - name: The trial reached the merge
+        if: github.event_name == 'pull_request'
+        run: head -1 "$RUNNER_TEMP/trial/report.md" | grep -E '^<!-- conflicts=[0-9]+ strings=[0-9]+ -->$'
+
       - name: Keep the report and the rebranded release
         if: steps.pick.outputs.version != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

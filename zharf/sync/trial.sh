@@ -18,6 +18,11 @@ cd "$(git rev-parse --show-toplevel)"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 ours="$(git rev-parse HEAD)"
+# The rebrand is a commit, and a GitHub runner has no name to sign one with. This one is never pushed.
+if ! git config user.email >/dev/null; then
+  export GIT_AUTHOR_NAME="Zharf sync trial" GIT_AUTHOR_EMAIL="noreply@zharf.ai"
+  export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+fi
 
 git remote get-url upstream >/dev/null 2>&1 || git remote add upstream https://github.com/pingdotgg/t3code.git
 git show-ref --quiet refs/heads/upstream-rebranded || git branch --quiet upstream-rebranded origin/upstream-rebranded

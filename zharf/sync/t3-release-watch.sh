@@ -6,6 +6,7 @@
 #
 #   t3-release-watch.sh             one look
 #   t3-release-watch.sh --print     one look: prints the message it would send, sends and records nothing
+#   t3-release-watch.sh --test      sends one message that says the reminder works
 #   t3-release-watch.sh --install   copies itself beside the Telegram settings and starts the daily job
 #
 # When the trial (.github/workflows/zharf-sync-trial.yml) has opened its issue for the release, the message
@@ -58,8 +59,9 @@ EOF
 case "${1:-}" in
   --install) install_job; exit ;;
   --print) print=1 ;;
+  --test) send "یادآور نسخه‌های تازه‌ی T3 Code روشن است. هر روز بررسی می‌کند و فقط وقتی نسخه‌ی تازه‌ای آمده باشد پیام می‌دهد. (این پیام فقط آزمایشی است.)" && say "test message sent"; exit ;;
   "") ;;
-  *) echo "usage: t3-release-watch.sh [--print | --install]" >&2; exit 2 ;;
+  *) echo "usage: t3-release-watch.sh [--print | --test | --install]" >&2; exit 2 ;;
 esac
 (( print )) || mkdir -p "${S}"
 
@@ -89,10 +91,11 @@ fi
 
 # The trial's issue is titled "T3 Code <version>" and labelled t3-sync; its first line is <!-- conflicts=N strings=N -->.
 # Only an issue the workflow itself opened counts: anyone can open one here.
-numbers=""
+numbers="" stopped=0
 if issues="$(get "${API}/repos/${FORK}/issues?labels=t3-sync&state=all&per_page=30&creator=github-actions%5Bbot%5D")"; then
-  numbers="$(jq -r --arg t "T3 Code ${latest}" 'map(select(.title == $t)) | .[0].body // empty' <<< "${issues}" \
-    | sed -nE '1s/^<!-- conflicts=([0-9]+) strings=([0-9]+) -->.*$/\1 \2/p')"
+  first="$(jq -r --arg t "T3 Code ${latest}" 'map(select(.title == $t)) | .[0].body // empty' <<< "${issues}" | head -1 | tr -d '\r')"
+  numbers="$(sed -nE 's/^<!-- conflicts=([0-9]+) strings=([0-9]+) -->$/\1 \2/p' <<< "${first}")"
+  [[ "${first}" == "<!-- rebrand failed -->" ]] && stopped=1
 fi
 
 text="نسخه‌ی تازه‌ی T3 Code آمده است: ${latest}
@@ -101,6 +104,10 @@ if [[ -n "${numbers}" ]]; then
   text+="
 
 نتیجه‌ی آزمایش: ${numbers% *} فایل را باید دستی یکی کرد و ${numbers#* } متن ترجمه می‌خواهد."
+elif (( stopped )); then
+  text+="
+
+آزمایش خودکار این نسخه نیمه‌کاره ماند و باید بررسی شود."
 fi
 text+="
 
