@@ -2,7 +2,7 @@ import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
-import { userEvent } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { act, render } from "../../../test/render";
@@ -235,7 +235,7 @@ describe("Zharf sign-in", () => {
     open.mockRestore();
   });
 
-  it("shows the sign-in choice when the agent offers two ways (1.2.0 crashed on any listed method)", async () => {
+  it("offers the account and the API key as two buttons, and opens a page for the account only", async () => {
     resetSetup();
     setup.auth = authState({
       phase: "idle",
@@ -243,13 +243,22 @@ describe("Zharf sign-in", () => {
       authorizationUrl: null,
       methods: [
         { id: "zharf", name: "Zharf account", description: null, type: "agent" },
-        { id: "zharf-api-key", name: "API key", description: null, type: "agent" },
+        { id: "zharf-api-key", name: "API key", description: null, type: "credentials" },
       ],
     } as Partial<ProviderAuthState>);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
     const zharf = { ...provider, instanceId: ProviderInstanceId.make("zharfClaude") };
     await using screen = await renderSetup({ provider: zharf });
 
-    expect(screen.container.textContent).toContain("Zharf account");
+    await screen.click("Use API key");
+    expect(setup.startAuth).toHaveBeenLastCalledWith(
+      expect.objectContaining({ input: expect.objectContaining({ methodId: "zharf-api-key" }) }),
+    );
+    expect(open).not.toHaveBeenCalled();
+
+    await screen.click("Sign in");
+    expect(open).toHaveBeenCalledWith("", "_blank");
+    open.mockRestore();
   });
 
   it("keeps a new sign-in's tab open when changing account from an earlier sign-in", async () => {
@@ -264,7 +273,8 @@ describe("Zharf sign-in", () => {
     };
     await using screen = await renderSetup({ provider: zharf });
 
-    await screen.click("Change account");
+    await page.getByRole("button", { name: "Manage account" }).click();
+    await page.getByRole("menuitem", { name: "Switch account" }).click();
     const url = "https://platform.zharf.ai/cli?code=WDJB-MJHT";
     setup.auth = authState({
       authorizationUrl: null,

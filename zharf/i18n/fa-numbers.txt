@@ -3,3 +3,37 @@
 # passes a number: a text value makes the number format throw.
 d8e145e01a6b8fd5 amount
 dd14635a0f7484df amount
+# T3 Code 0.1.18: lengths and counts at their call sites
+0e3706ce246e062c count
+0e6324cdcc5494c6 count
+51d1e328cda18a2f count
+146a671f11d4b6ad count
+1af78ee204448b39 count
+bb1270b2126e33f3 count
+a3ba97233cdeb61c count
+54028c4f8c1efe1e count
+5941295d99a5750d count
+9f42ea1a264a99bd count
+dd64ea6549b72a54 count
+0ae5631a48a3f69f count
+9da2c420fd6b4f71 count
+6788f89a9d8b676d count
+82db057fe2984d62 count
+87b26e723e2264c4 count
+f1acf6250b2122a1 count
+0423fedc1a75d222 count
+940ee98ee3c7a51e count
+2218eeffd86ecfd6 count
+70816a739305477f count
+9fad101f09918244 count
+4794fd5ae2302a97 count
+c26bcadea290b1d5 count
+6f67d1124faee517 count
+6635869734a8b102 count
+0bbd6d5274c50a2d count
+0e59aa604cecfd47 total
+2218eeffd86ecfd6 total
+0e59aa604cecfd47 shown
+b6940c97ed677c70 minutes
+d6494eca8dfe4e45 max
+a2dc6f9019170ad9 environments

@@ -146,7 +146,10 @@
     "workflowsEnabled": { "value": false, "locked": true },
     "worktreeCleanup": { "value": { "mode": "off" }, "locked": true },
     "worktreeSubmodules": { "value": "recursive", "locked": true },
-    "worktreesDirectory": { "value": "", "locked": true }
+    "worktreesDirectory": { "value": "", "locked": true },
+    "zharfMediaTools": { "value": false, "locked": true },
+    "zharfProblemReports": { "value": false, "locked": true },
+    "zharfRemoteControl": { "value": false, "locked": true }
   },
   "limits": {
     "maxRuntimeMode": "auto-accept-edits",

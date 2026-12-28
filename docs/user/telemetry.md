@@ -5,7 +5,7 @@ does send Zharf [short problem reports](#problem-reports), which you can turn of
 
 It has no analytics endpoint, so usage events and [agent feedback](#agent-feedback) go nowhere, and
 Settings has no telemetry level to choose, unless the person running the server sets
-`T3CODE_TELEMETRY_HOST` to an endpoint of their own that takes T3 Code's `/v2/events` requests. The
+`T3CODE_TELEMETRY_HOST` to an endpoint of their own that takes the app's `/v2/events` requests. The
 level (`off`, `minimal` or `full`) then appears in **Settings → General → Privacy & telemetry**.
 
 ## Problem reports

@@ -28,6 +28,7 @@ const SAMPLE_DATA = new RegExp(
     /^apps\/server\/src\/feedback\/scrubFeedback\.test\.ts$/, // "t3", a two-letter username
     /^apps\/server\/src\/provider\/userInputAttachments\.test\.ts$/, // a tab, then 3, in RTF table text
     /^apps\/server\/src\/sourceControl\/SourceControlRepositoryService\.test\.ts$/, // clone folder
+    /^apps\/server\/src\/speech\/customWords\.test\.ts$/, // "T3" and "T3 Code" as words that sound alike
     /^apps\/web\/src\/components\/CommandPalette\.logic\.test\.ts$/, // "t3" finds project t3code
     /^apps\/web\/src\/markdown-clipboard\.browser\.test\.ts$/, // what normalization does to a bare host; ours has a path
     /^packages\/client-runtime\/src\/operations\/projects\.test\.ts$/, // clone folder from a URL
@@ -383,6 +384,13 @@ export const RULES: readonly Rule[] = [
     replace: (match) => (match === "56" ? "52" : BRAND.command),
     only: /^packages\/shared\/src\/desktopAppControl\.test\.ts$/,
   },
+  // The scope unit an agent runs in, `t3code-t-<id>.scope`, as its test's regex spells it
+  {
+    id: "scope-unit-regex",
+    find: /(?<=\^)t3code(?=-t-)/g,
+    replace: BRAND.command,
+    only: TEST_FILE,
+  },
   { id: "log-tag", find: /\[t3code\]/g, replace: `[${BRAND.command}]` },
   // The DISPLAY ssh's askpass gets, and the test that reads it back (env.DISPLAY, "t3code")
   {
@@ -428,6 +436,13 @@ export const RULES: readonly Rule[] = [
     replace: (line) => line.replace(/(?<![\w./@#\\-])t3(?=[\s/])/g, "zharf"),
   },
   { id: "branch-regex", find: /(?<=\^)t3(?=\\\/)/g, replace: "zharf", only: TEST_FILE },
+  // A branch named from a thread's title starts with the `branchNamePrefix` setting, which is the command.
+  {
+    id: "branch-titled-test",
+    find: /(?<=["'`])t3\/(?=(?:expired-sessions|session-length)\b)/g,
+    replace: `${BRAND.command}/`,
+    only: /^apps\/server\/src\/orchestration-v2\/ThreadLaunchService\.test\.ts$/,
+  },
   {
     id: "branch-literal",
     find: /(?<=["'`])t3\/(?=[\w.-]+["'`])/g,
