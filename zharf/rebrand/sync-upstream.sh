@@ -11,12 +11,17 @@
 # and types before committing. Merging into `main` is left to you; conflicts only appear where
 # main's own commits changed the same lines (zharf/README.md).
 #
+# SYNC_TRIAL=1 commits a rebrand that still has findings, for a trial branch only.
 # Never push upstream's tags to origin: release workflows there run on Zharf Code's tags.
 set -euo pipefail
 
 tag="${1:?usage: sync-upstream.sh <upstream tag> [--skip-checks]}"
 skip_checks="${2:-}"
 branch="${SYNC_BRANCH:-upstream-rebranded}"
+if [[ -n "${SYNC_TRIAL:-}" && "$branch" != try/* ]]; then
+  echo "SYNC_TRIAL is for a try/… branch (SYNC_BRANCH)." >&2
+  exit 1
+fi
 repo="$(git rev-parse --show-toplevel)"
 cd "$repo"
 
@@ -48,7 +53,11 @@ git checkout --quiet --detach "$tag_commit"
 echo "Installing ${tag}'s dependencies..."
 pnpm install --frozen-lockfile --filter '!@t3tools/marketing' --filter '!t3code-relay' \
   --filter '!@t3tools/evals' >/dev/null
-node "$tool/zharf/rebrand/rebrand.ts" --root "$repo"
+if ! node "$tool/zharf/rebrand/rebrand.ts" --root "$repo"; then
+  # A trial (zharf/sync/trial.sh) goes on, to say how the merge would go as well.
+  [[ -n "${SYNC_TRIAL:-}" ]] || exit 1
+  echo "The rebrand needs a look."
+fi
 
 if [[ "$skip_checks" != "--skip-checks" ]]; then
   node scripts/i18n-check.ts
