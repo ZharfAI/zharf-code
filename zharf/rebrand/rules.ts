@@ -150,7 +150,13 @@ export const RULES: readonly Rule[] = [
     replace: (match) =>
       /^(noreply|bench)@/.test(match) ? match.replace(/@.*/, "@zharf.ai") : "security@zharf.ai",
   },
-  { id: "site", find: /(https?:\/\/)?(?<![\w.-])t3\.codes\b/g, replace: `$1${SITE_HOST_PATH}` },
+  {
+    id: "site",
+    find: /(https?:\/\/)?(?<![\w.-])t3\.codes\b/g,
+    replace: `$1${SITE_HOST_PATH}`,
+    // Sample addresses for what URL normalization does to a bare host; ours has a path, so it cannot stand in.
+    not: /^apps\/web\/src\/markdown-clipboard\.browser\.test\.ts$/,
+  },
   // Heading anchors: the guides' headings are renamed, so links to them follow ("#the-t3-command"
   // is now "#the-zharf-code-command"). Markdown links, and the troubleshooting sections the app
   // links to as "More info". Not file names (t3-connect-troubleshooting.md) nor "T3 Chat".
@@ -372,6 +378,16 @@ export const RULES: readonly Rule[] = [
     not: SAMPLE_DATA,
   },
 
+  // The same folder in a URL-encoded Windows path: dir%5C.t3%5Cshot.png
+  { id: "home-dir-encoded", find: /(?<=%5C)\.t3(?=%5C)/g, replace: BRAND.homeDir, only: TEST_FILE },
+  // The dictionary test says the app's name the way speech recognition hears it.
+  {
+    id: "spoken-name",
+    find: /\bT 3 code\b/g,
+    replace: "zharf code",
+    only: /^apps\/server\/src\/speech\/SpeechService\.test\.ts$/,
+  },
+
   // ── The command: `t3` becomes `zharf-code` ───────────────────────────────────────────────
   // Worktree branches: "t3/<hex>" becomes "zharf/<hex>"
   {
@@ -390,6 +406,13 @@ export const RULES: readonly Rule[] = [
   {
     id: "branch-literal",
     find: /(?<=["'`])t3\/(?=[\w.-]+["'`])/g,
+    replace: "zharf/",
+    only: TEST_FILE,
+  },
+  // …and in a label that names one: "Branch: From t3/previous"
+  {
+    id: "branch-label",
+    find: /(?<=\bFrom )t3\/(?=[\w.-]+["'`])/g,
     replace: "zharf/",
     only: TEST_FILE,
   },
@@ -442,6 +465,13 @@ export const RULES: readonly Rule[] = [
     // not the Linux capture helpers, whose Rust crates build t3-<backend>-snap-shot
     find: /(?<=["'`/ *(]|\\[nrt])t3-(?=\$\{(?!nextRequestId\b|input\.backend\b)|\$[A-Za-z_]|<ver|v?\d+\.\d)/g,
     replace: `${BRAND.command}-`,
+  },
+  // The browser's element refs, `t3-${generation}-…` renamed by the rule above, as a test's regex spells them
+  {
+    id: "browser-ref-regex",
+    find: /(?<=\\\[ref=)t3-/g,
+    replace: `${BRAND.command}-`,
+    only: /^apps\/server\/src\/preview\/ServerBrowserPage\.test\.ts$/,
   },
   { id: "cli-escaped", find: /(?<=\\[nrt])t3(?= [a-z])/g, replace: BRAND.command }, // printf '\nt3 install: …'
   // The name in lower case, as people type it into a search ("t3 code"): not the command

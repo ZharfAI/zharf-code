@@ -34,6 +34,14 @@ git merge upstream-rebranded               # fix conflicts, then run the tests
 
 To try a tag without touching `upstream-rebranded`: `SYNC_BRANCH=try/<tag> zharf/rebrand/sync-upstream.sh <tag>`.
 
+## Checks
+
+`.github/workflows/zharf-ci.yml` runs on every pull request and on `main`: leftover T3 names, types and
+lint, translation catalogs, and the package, web and server tests. Upstream's `ci.yml` stays disabled, since
+it needs T3's own runners. The release workflow runs no tests, so merge only a green pull request.
+A test that fails only here usually expects a T3 name: fix it in `rebrand/rules.ts`, not in the test, or
+the next sync brings it back.
+
 ## The rebrand
 
 `node zharf/rebrand/rebrand.ts --root <tree>` turns an upstream tree into Zharf Code in place:

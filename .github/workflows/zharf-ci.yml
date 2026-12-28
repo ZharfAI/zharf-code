@@ -4,7 +4,8 @@ name: Zharf checks
 # needs T3's Blacksmith runners and task cache. This runs the same commands on GitHub's standard
 # runners, which cost nothing for a public repository, in more and smaller parts.
 #
-# Left out on purpose: the phone apps' native checks and the relay, which the fork does not ship.
+# Left out on purpose: the phone apps' native checks, the relay and T3's CI task cache, which the fork
+# does not ship or use.
 # The release workflow runs no tests, so a pull request is where a broken merge has to show.
 
 on:
@@ -89,7 +90,7 @@ jobs:
       - name: Test
         run: >-
           vp run --parallel --concurrency-limit 3
-          --filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' test
+          --filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' --filter '!@t3tools/task-cache' test
 
   test_web:
     name: Test web ${{ matrix.shard }}
