@@ -29,9 +29,11 @@ const SAMPLE_DATA = new RegExp(
     /^apps\/server\/src\/provider\/userInputAttachments\.test\.ts$/, // a tab, then 3, in RTF table text
     /^apps\/server\/src\/sourceControl\/SourceControlRepositoryService\.test\.ts$/, // clone folder
     /^apps\/web\/src\/components\/CommandPalette\.logic\.test\.ts$/, // "t3" finds project t3code
+    /^apps\/web\/src\/markdown-clipboard\.browser\.test\.ts$/, // what normalization does to a bare host; ours has a path
     /^packages\/client-runtime\/src\/operations\/projects\.test\.ts$/, // clone folder from a URL
     /^packages\/client-runtime\/src\/state\/filesystem\.test\.ts$/, // "t3" completes t3code
     /^packages\/shared\/src\/observability\.test\.ts$/, // x-tenant=t3
+    /^packages\/shared\/src\/readAloud\.test\.ts$/, // how addresses are read out; a host and one short segment
     /^packages\/shared\/src\/paletteSearch\.test\.ts$/, // queries against T3 titles and projects
     /^packages\/source-control-bitbucket\/src\/server\/BitbucketApi\.test\.ts$/, // a fork's name
     /^packages\/source-control-github\/src\/server\/GitHubAppSignIn\.test\.ts$/, // account login
@@ -98,6 +100,12 @@ export const RULES: readonly Rule[] = [
     replace: "owner$1$2zharfai$2$3$4zharf-code$4",
     not: SAMPLE_DATA,
   },
+  // …and compared: feed.owner === "pingdotgg" && feed.repo === "t3code"
+  {
+    id: "repo-compared",
+    find: /(?<=\.owner === )"pingdotgg"( && [\w.]+\.repo === )"t3code"/g,
+    replace: '"ZharfAI"$1"zharf-code"',
+  },
   // The same pair passed as two arguments: ids("pingdotgg", "t3code")
   {
     id: "repo-args",
@@ -116,7 +124,7 @@ export const RULES: readonly Rule[] = [
   // T3's store listings: Zharf Code's phone apps are not published yet, so the download page.
   {
     id: "store-links",
-    find: /https:\/\/(?:apps\.apple\.com\/[a-z]{2}\/app\/t3-code-remote-claude-more\/id6787819824|play\.google\.com\/store\/apps\/details\?id=com\.t3tools\.t3code)/g,
+    find: /https:\/\/(?:apps\.apple\.com\/[a-z]{2}\/app\/t3-code-remote-claude-more\/id6787819824|apps\.apple\.com\/app\/id6787819824|play\.google\.com\/store\/apps\/details\?id=com\.t3tools\.t3code)/g,
     replace: "https://platform.zharf.ai/code",
   },
   // The same legal pages platform.zharf.ai links to.
@@ -150,7 +158,12 @@ export const RULES: readonly Rule[] = [
     replace: (match) =>
       /^(noreply|bench)@/.test(match) ? match.replace(/@.*/, "@zharf.ai") : "security@zharf.ai",
   },
-  { id: "site", find: /(https?:\/\/)?(?<![\w.-])t3\.codes\b/g, replace: `$1${SITE_HOST_PATH}` },
+  {
+    id: "site",
+    find: /(https?:\/\/)?(?<![\w.-])t3\.codes\b/g,
+    replace: `$1${SITE_HOST_PATH}`,
+    not: SAMPLE_DATA,
+  },
   // Heading anchors: the guides' headings are renamed, so links to them follow ("#the-t3-command"
   // is now "#the-zharf-code-command"). Markdown links, and the troubleshooting sections the app
   // links to as "More info". Not file names (t3-connect-troubleshooting.md) nor "T3 Chat".
@@ -246,13 +259,31 @@ export const RULES: readonly Rule[] = [
     find: /(?<=executableName: ["'])t3code(?=["'])/g,
     replace: BRAND.linuxExecutable,
   },
+  // The executable in the AppImage a test builds; the path-segment rule below would name it as the command.
+  {
+    id: "linux-executable-test",
+    find: /(?<=\bjoin\(image, )"t3code"/g,
+    replace: `"${BRAND.linuxExecutable}"`,
+    only: /^apps\/desktop\/src\/app\/DesktopCliShim\.test\.ts$/,
+  },
+  // The .deb's link to the executable, beside its .desktop entry
+  {
+    id: "linux-executable-link",
+    find: /(?<=replace\(\/\\\.desktop\$\/u, ""\), ")t3code(?="\))/g,
+    replace: BRAND.linuxExecutable,
+    only: /^apps\/desktop\/src\/app\/DesktopLinuxUrlHandler\.ts$/,
+  },
   // Not the "t3code.desktop.mode" trace attribute
   {
     id: "desktop-file",
     find: /\bt3code\.desktop\b(?!\.)/g,
     replace: `${BRAND.linuxExecutable}.desktop`,
   },
-  { id: "service-unit", find: /\bt3code(?=\.service\b)/g, replace: BRAND.command },
+  {
+    id: "service-unit",
+    find: /\bt3code(?=\.service\b)|(?<=\bsystemctl --user (?:start|stop|restart|status|enable|disable) )t3code\b/g,
+    replace: BRAND.command,
+  },
   { id: "dbus-name", find: /\bcom\.t3tools\.(KdeCapture|SnapShot)\b/g, replace: "ai.zharf.$1" },
   { id: "dbus-path", find: /\/com\/t3tools\/(KdeCapture|SnapShot)\b/g, replace: "/ai/zharf/$1" },
   { id: "metainfo-developer", find: /(?<=<developer id=")com\.t3tools(?=")/g, replace: "ai.zharf" },
@@ -372,6 +403,16 @@ export const RULES: readonly Rule[] = [
     not: SAMPLE_DATA,
   },
 
+  // The same folder in a URL-encoded Windows path: dir%5C.t3%5Cshot.png
+  { id: "home-dir-encoded", find: /(?<=%5C)\.t3(?=%5C)/g, replace: BRAND.homeDir, only: TEST_FILE },
+  // The dictionary test says the app's name the way speech recognition hears it.
+  {
+    id: "spoken-name",
+    find: /\bT 3 code\b/g,
+    replace: "zharf code",
+    only: /^apps\/server\/src\/speech\/SpeechService\.test\.ts$/,
+  },
+
   // ── The command: `t3` becomes `zharf-code` ───────────────────────────────────────────────
   // Worktree branches: "t3/<hex>" becomes "zharf/<hex>"
   {
@@ -390,6 +431,13 @@ export const RULES: readonly Rule[] = [
   {
     id: "branch-literal",
     find: /(?<=["'`])t3\/(?=[\w.-]+["'`])/g,
+    replace: "zharf/",
+    only: TEST_FILE,
+  },
+  // …and in a label that names one: "Branch: From t3/previous"
+  {
+    id: "branch-label",
+    find: /(?<=\bFrom )t3\/(?=[\w.-]+["'`])/g,
     replace: "zharf/",
     only: TEST_FILE,
   },
@@ -443,6 +491,13 @@ export const RULES: readonly Rule[] = [
     find: /(?<=["'`/ *(]|\\[nrt])t3-(?=\$\{(?!nextRequestId\b|input\.backend\b)|\$[A-Za-z_]|<ver|v?\d+\.\d)/g,
     replace: `${BRAND.command}-`,
   },
+  // The browser's element refs, `t3-${generation}-…` renamed by the rule above, as a test's regex spells them
+  {
+    id: "browser-ref-regex",
+    find: /(?<=\\\[ref=)t3-/g,
+    replace: `${BRAND.command}-`,
+    only: /^apps\/server\/src\/preview\/ServerBrowserPage\.test\.ts$/,
+  },
   { id: "cli-escaped", find: /(?<=\\[nrt])t3(?= [a-z])/g, replace: BRAND.command }, // printf '\nt3 install: …'
   // The name in lower case, as people type it into a search ("t3 code"): not the command
   {
@@ -455,7 +510,7 @@ export const RULES: readonly Rule[] = [
   {
     id: "cli-path",
     // not refs/t3, the hidden checkpoint refs (kept, gate.ts)
-    find: /(?<=[/\\])(?<!\brefs\/)t3(?=["'`\s;:)\]%]|\$\/|\\[nrt]|$)/gm,
+    find: /(?<=[/\\])(?<!\brefs\/)t3(?=["'`\s;:)\]%]|\$\/|\\["nrt]|$)/gm,
     replace: BRAND.command,
     not: new RegExp(`\\.[ch]$|${SAMPLE_DATA.source}`),
   },
@@ -489,7 +544,12 @@ export const RULES: readonly Rule[] = [
 
   // ── Names people read ────────────────────────────────────────────────────────────────────
   // \s+ keeps a name that JSX or Markdown wrapped across lines ("…through T3\n  Connect.")
-  { id: "name", find: /\bT3(\s+)Code\b/g, replace: "Zharf$1Code", not: SAMPLE_DATA },
+  {
+    id: "name",
+    find: /(?:\b|(?<=\\u0000))T3(\s+)Code\b/g,
+    replace: "Zharf$1Code",
+    not: SAMPLE_DATA,
+  },
   { id: "name-plus", find: /\bT3\+Code\b/g, replace: "Zharf+Code" }, // a form-encoded body
   { id: "name-hyphen", find: /\bT3-Code\b/g, replace: "Zharf-Code" },
   { id: "connect", find: /\bT3(\s+)Connect\b/g, replace: "Zharf$1Connect", not: SAMPLE_DATA },

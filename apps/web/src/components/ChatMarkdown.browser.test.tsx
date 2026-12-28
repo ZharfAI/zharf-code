@@ -1072,7 +1072,7 @@ describe("ChatMarkdown copy", () => {
       theme: "dark",
       markdown: String.raw`See <picture><source media="(prefers-color-scheme: dark)" srcset="dir\.zharf-code\shot.png"><img src="fallback.png" alt="Shot"></picture> now.`,
       copy: String.raw`![Shot](dir\\.zharf-code\\shot.png)`,
-      pastedCopy: "![Shot](dir%5C.t3%5Cshot.png)",
+      pastedCopy: "![Shot](dir%5C.zharf-code%5Cshot.png)",
       target: String.raw`/tmp/project/dir\.zharf-code\shot.png`,
     },
   ];

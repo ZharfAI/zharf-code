@@ -1,3 +1,4 @@
+// oxlint-disable effecttsgo/node-builtin-import, effecttsgo/global-console, effecttsgo/global-date, t3code/no-global-process-runtime -- a one-shot check for throwaway machines, with no Effect runtime.
 /**
  * Runs the second install routes (apps/server/src/zharf/ZharfInstallScripts.ts) for real, the way the
  * server does, and asks each installed CLI its version. It installs into this user's home folder, so
