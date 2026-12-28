@@ -10,7 +10,7 @@ const SUSPECT =
 
 /** Kept for good: stored data, wire formats and code identifiers that are not branding. */
 const KEEP: readonly RegExp[] = [
-  /@t3tools\//, // private workspace package scope
+  /@t3tools\\?\//, // private workspace package scope, also in a regex
   /\bt3code\/[\w./-]+/, // lint rule names and repo-relative paths in fixtures
   /oxlint-plugin-t3code/,
   /\b_*T3CODE_\w*/, // environment variables and build constants
@@ -34,7 +34,7 @@ const KEEP: readonly RegExp[] = [
   /\bt3code[.:-][\w.-]+|\bt3code(?=:\s)|Symbol\.for\("t3code\./, // storage keys, temp prefixes
   /\bt3code[A-Z_]\w*|\/__t3code\/|t3code-\$\{|com\.example\.t3code/, // identifiers
   /\bt3code(?=[-/[]|\(\?:\[-\/\])/, // legacy branch prefixes still recognized
-  /\.t3code\b|\b__t3code\w*/, // manifest fields, globals
+  /\.t3code\b|\b__t3code\w*|\btmp_t3code_/, // manifest fields, globals, temporary Git files
   /\bt3#\w+|"name":\s*"t3"|--filter[=\s]+t3\b|affected\.includes\("t3"\)/, // the server's workspace package name
   /(?:const|let|var|return|[{,(])\s*t3\b|\bt3(?=\s*(?:[:,})]|!==|===|=[^=]))|[{,]t3:/, // code named t3
 ];
@@ -58,6 +58,7 @@ const SKIP: readonly RegExp[] = [
   /\.(test|integration|spec|e2e)\.[cm]?[jt]sx?$/, // tests never ship; the rules still run on them
   /(^|\/)(test|tests|__tests__|fixtures|__fixtures__|integration)\//,
   /\.(c|h)$/, // vendored C sources
+  /\.story\.tsx?$/, // dev-only previews of a component's states
   /\.rs$/, // native helpers: window classes and test data
   /^infra\/task-cache\//, // upstream's CI cache service
   /^evals\//, // upstream's agent evaluation harness
